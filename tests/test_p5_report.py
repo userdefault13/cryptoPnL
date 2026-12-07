@@ -2,10 +2,10 @@
 chain of tests/test_p4_db.py (report twice: same md5, same pnl_snapshot rows; reads in a read-only transaction). No network.
 Run: CRYPTOPNL_DSN=postgresql:///cryptopnl_unit_p5 ENVIO_API_TOKEN=x .venv/bin/python -m unittest -v tests.test_p5_report"""
 import io, json, os, tempfile, unittest
-from contextlib import redirect_stdout
+from contextlib import redirect_stdout, redirect_stderr
 from decimal import Decimal as D
 os.environ.setdefault("ENVIO_API_TOKEN", "test")
-from cryptopnl import fifo, report as R
+from cryptopnl import fifo, p4, report as R
 from cryptopnl.config import GV
 
 NAME = "jul" + "ius"   # the personal name that must never appear (kept split so this file does not match itself)
@@ -155,3 +155,74 @@ if T is not None:
             self.assertEqual(self.c.execute("SELECT count(*) FROM pnl_snapshot WHERE wallet_group='x'").fetchone()[0], 0)
 
 if __name__ == "__main__": unittest.main()
+
+class EngineGateAndState(unittest.TestCase):
+    """Architect review of PR #11 (2026-12-07): the replay engine md5 is gated in report.py before the first write; report.json
+    records stored vs replay engine md5 under engine_state, outside the hash."""
+    CANON = "a029e30979832d6024ee06824f2af5b9"
+    def test_gate_only_for_the_gated_chain_and_block(self):
+        self.assertIsNone(R.engine_gate_error(8453, 52911467, self.CANON))
+        self.assertIn("nothing written", R.engine_gate_error(8453, 52911467, "0" * 32))
+        self.assertIsNone(R.engine_gate_error(8453, 5, "0" * 32))              # another block: no baseline
+        self.assertIsNone(R.engine_gate_error(999004, 52911467, "0" * 32))     # another chain
+        self.assertIn("nothing written", R.engine_gate_error(999004, 5, "0" * 32, expected="1" * 32))   # explicit expectation
+    def test_engine_state_warning_and_hash(self):
+        same = R.engine_state("a", "a"); diff = R.engine_state("a", "b"); none = R.engine_state("a", None)
+        self.assertEqual((same["stored_differs_from_replay"], same["warning"]), (False, None))
+        self.assertTrue(diff["stored_differs_from_replay"]); self.assertIn("stale", diff["warning"])
+        self.assertEqual((none["stored_engine_md5"], none["stored_differs_from_replay"]), (None, False))
+        d = build(state())
+        self.assertEqual(R.report_md5({**d, "engine_state": diff}), R.report_md5({**d, "engine_state": same}))
+
+if T is not None:
+    class ReportEngineGateDb(T.P4Db):
+        def test_rebuild_roundtrip_incremental_snapshot_reconcile(self): pass
+        def _count(self):
+            self.c.rollback(); return self.c.execute("SELECT count(*) FROM pnl_snapshot WHERE asset_id IN (SELECT id FROM asset WHERE chain_id=%s)", (T.C,)).fetchone()[0]
+        def test_bad_replay_never_writes_pnl_snapshot_or_report_json(self):
+            self.setup_engine()
+            with tempfile.TemporaryDirectory() as td:
+                with self.assertRaises(R.EngineMismatch): R.run(self.c, T.C, 6, td, expected_engine_md5="0" * 32)
+                self.assertEqual(os.listdir(td), []); self.assertEqual(self._count(), 0)
+                d, summ = R.run(self.c, T.C, 6, td)
+                self.assertGreater(self._count(), 0); self.assertEqual(os.listdir(td), ["report.json"])
+        def test_report_records_stored_vs_replay_engine_md5(self):
+            rows, mk, pol = self.setup_engine()
+            d, _ = R.run(self.c, T.C, 6, None, write_snapshot=False)
+            self.assertIsNone(d["engine_state"]["stored_engine_md5"])          # no fifo_run yet
+            st = fifo.run(rows, pol); p4.write_state(self.c, T.C, st, pol, None)
+            d2, _ = R.run(self.c, T.C, 6, None, write_snapshot=False)
+            es = d2["engine_state"]
+            self.assertEqual((es["stored_engine_md5"], es["replay_engine_md5"], es["stored_differs_from_replay"]), (fifo.md5(st), d2["engine"]["engine_md5"], False))
+            self.c.execute("UPDATE fifo_run SET lots_md5='stale' WHERE chain_id=%s", (T.C,)); self.c.commit()
+            d3, _ = R.run(self.c, T.C, 6, None, write_snapshot=False)
+            self.assertEqual((d3["engine_state"]["stored_engine_md5"], d3["engine_state"]["stored_differs_from_replay"]), ("stale", True))
+            self.assertEqual(d3["report_md5"], d2["report_md5"])              # engine_state is outside the hash
+
+    class P4SnapshotGuard(T.P4Db):
+        def test_rebuild_roundtrip_incremental_snapshot_reconcile(self): pass
+        def snap(self, *extra):   # in-process: the SYNTHETIC chain's token decimals live in p4.TOKENS of this process
+            out, err, rc = io.StringIO(), io.StringIO(), 0
+            from contextlib import redirect_stderr
+            try:
+                with redirect_stdout(out), redirect_stderr(err): rc = p4.main(["snapshot", "--chain", str(T.C), *extra])
+            except SystemExit as e: rc = e.code
+            class P: pass
+            p = P(); p.returncode = rc; p.stderr = err.getvalue() + (str(rc) if isinstance(rc, str) else ""); return p
+        def rows_md5(self):
+                self.c.rollback()
+                return self.c.execute("""SELECT count(*), md5(string_agg(concat_ws('|', asset_id, variant, qty::text, realized_pnl_usdc::text, unrealized_pnl_usdc::text),
+                    ',' ORDER BY asset_id, variant)) FROM pnl_snapshot WHERE asset_id IN (SELECT id FROM asset WHERE chain_id=%s)""", (T.C,)).fetchone()
+        def test_refuses_when_rows_exist_and_when_stored_engine_is_stale(self):
+            rows, mk, pol = self.setup_engine()
+            st = fifo.run(rows, pol); p4.write_state(self.c, T.C, st, pol, None)
+            p = self.snap(); self.assertEqual(p.returncode, 0, p.stderr)          # first snapshot: nothing stored in pnl_snapshot, engines equal
+            n1 = self.rows_md5(); self.assertGreater(n1[0], 0)
+            p = self.snap(); self.assertNotEqual(p.returncode, 0); self.assertIn("pnl_snapshot holds", p.stderr); self.assertIn("refused", p.stderr)
+            self.assertEqual(self.rows_md5(), n1)
+            p = self.snap("--replace-existing-snapshot"); self.assertEqual(p.returncode, 0, p.stderr); self.assertIn("overridden", p.stderr)
+            self.c.execute("DELETE FROM pnl_snapshot WHERE asset_id IN (SELECT id FROM asset WHERE chain_id=%s)", (T.C,))
+            self.c.execute("UPDATE fifo_run SET lots_md5='stale' WHERE chain_id=%s", (T.C,)); self.c.commit()
+            p = self.snap(); self.assertNotEqual(p.returncode, 0); self.assertIn("stored fifo_run engine md5 stale differs", p.stderr)
+            self.assertEqual(self.rows_md5()[0], 0)
+            p = self.snap("--replace-existing-snapshot"); self.assertEqual(p.returncode, 0, p.stderr); self.assertGreater(self.rows_md5()[0], 0)
