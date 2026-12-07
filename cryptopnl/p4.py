@@ -219,6 +219,21 @@ def _j(x):
     if isinstance(x, dict): return {k: _j(v) for k, v in x.items()}
     if isinstance(x, (list, tuple)): return [_j(v) for v in x]
     return x
+def snapshot_guard(conn, chain, rows, pol, as_of):
+    """P5.0 (architect review of PR #11, 2026-12-07): reasons the P4 snapshot must not overwrite pnl_snapshot without an explicit
+    override. (1) the stored fifo_run engine md5 differs from the in-memory replay of the ledger (the P4 snapshot loads the stored
+    state, p4.py snapshot path 'fifo_run (db)', so it would snapshot stale lots); (2) pnl_snapshot already holds rows for this chain
+    and as_of block (e.g. the 190 P5.0 rows on cryptopnl_p41_base). Read-only."""
+    why = []
+    stored = conn.execute("SELECT lots_md5 FROM fifo_run WHERE chain_id=%s ORDER BY id DESC LIMIT 1", (chain,)).fetchone()
+    replay = fifo.md5(fifo.run([e for e in rows if e.block <= as_of], pol))
+    if stored and stored[0] != replay:
+        why.append(f"stored fifo_run engine md5 {stored[0]} differs from the replay {replay}")
+    n = conn.execute("SELECT count(*) FROM pnl_snapshot WHERE as_of_block=%s AND asset_id IN (SELECT id FROM asset WHERE chain_id=%s)",
+                     (as_of, chain)).fetchone()[0]
+    if n: why.append(f"pnl_snapshot holds {n} rows for chain {chain} at block {as_of}")
+    return why
+
 def snapshot(conn, chain, st, pol, as_of):
     rep = fifo.report(st, pol, as_of)
     conn.execute("DELETE FROM pnl_snapshot WHERE as_of_block=%s AND asset_id IN (SELECT id FROM asset WHERE chain_id=%s)", (as_of, chain))
@@ -282,6 +297,8 @@ def main(argv=None):
     ap.add_argument("cmd", choices=["rebuild", "incremental", "snapshot", "reconcile"])
     ap.add_argument("--chain", type=int, required=True); ap.add_argument("--split-block", type=int); ap.add_argument("--as-of", type=int)
     ap.add_argument("--out"); ap.add_argument("--set", action="append", default=[])
+    ap.add_argument("--replace-existing-snapshot", action="store_true",
+                    help="snapshot: explicit override for the P5.0 guard (stored engine differs from the replay, or pnl_snapshot rows exist)")
     a = ap.parse_args(argv); cfg = load_config(a.set); conn = db.connect()
     stats = {}; rows = load_rows(conn, a.chain, cfg, stats); marks = Marks(rows)
     as_of, set_by = as_of_rule(cfg, rows, a.as_of)
@@ -308,6 +325,11 @@ def main(argv=None):
                     "gate_all_rows_at_or_before_as_of": len(rows) == len(upto),
                     "marks": fm.coverage(held) if fm else None})
         if a.cmd == "snapshot":
+            why = snapshot_guard(conn, a.chain, rows, pol, as_of)
+            if why and not a.replace_existing_snapshot:
+                conn.rollback()
+                raise SystemExit("p4 snapshot refused: " + "; ".join(why) + ". Pass --replace-existing-snapshot to override (P5.0 guard).")
+            for w in why: print(f"WARNING: {w} (overridden by --replace-existing-snapshot)", file=sys.stderr)
             rep, sm, n = snapshot(conn, a.chain, st, pol, as_of)
             out.update({"as_of_block": as_of, "pnl_snapshot_rows": n, "pnl_snapshot_md5": sm, "report": rep,
                         "income_lines": income_lines(st, rows, rep["income_usdc"])})

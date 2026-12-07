@@ -4,7 +4,7 @@ from .net import STATS
 p = argparse.ArgumentParser(prog="cryptopnl")
 p.add_argument("cmd", choices=["migrate", "ingest", "counts", "verify", "verify-wearables", "simulate-reorg", "classify", "classify-report", "lots", "set-basis", "tx-index", "pool-swaps", "price", "price-report", "price-sample", "ledger-md5", "marks", "pockets", "report"])
 p.add_argument("--untouched-txs-from-db", help="ledger-md5: read the internal-ETH tx list from this database (same connection settings)")
-p.add_argument("--reuse-stored", action="store_true"); p.add_argument("--seed-only", action="store_true"); p.add_argument("--as-of", type=int); p.add_argument("--no-snapshot-upsert", action="store_true", help="report: build report.json only, no pnl_snapshot write")
+p.add_argument("--reuse-stored", action="store_true"); p.add_argument("--seed-only", action="store_true"); p.add_argument("--as-of", type=int); p.add_argument("--no-snapshot-upsert", action="store_true", help="report: build report.json only, no pnl_snapshot write"); p.add_argument("--expect-engine-md5", help="report: refuse to write unless the replay engine md5 equals this (default: the canonical value at the gate block)")
 p.add_argument("--chain", type=int)   # default 84532; report: 8453 (the gated chain)
 p.add_argument("--evidence", help="pockets: evidence JSON (default config.POCKETS[chain]['evidence'])"); p.add_argument("--to-block", type=int)
 p.add_argument("--wallet", action="append", default=[])
@@ -46,8 +46,10 @@ elif a.cmd == "pockets":   # P4.1 rule 7: pocket legs, escrows and rentals from 
     ingest_pockets(conn, a.chain, a.evidence or os.path.join(os.path.dirname(__file__), "..", POCKETS[a.chain]["evidence"]), a.to_block)
 elif a.cmd == "report":   # P5.0: canonical report.json at the gate block + idempotent pnl_snapshot upsert (all, excl_low); no network
     from . import report as R
-    d, summ = R.run(conn, a.chain, a.as_of, a.out, write_snapshot=not a.no_snapshot_upsert)
+    try: d, summ = R.run(conn, a.chain, a.as_of, a.out, write_snapshot=not a.no_snapshot_upsert, expected_engine_md5=a.expect_engine_md5)
+    except R.EngineMismatch as e: sys.exit(f"report: {e}")
     for line in R.human_lines(d): print(line)
+    if d["engine_state"]["warning"]: print("WARNING: " + d["engine_state"]["warning"], file=sys.stderr)
     print(json.dumps(summ, sort_keys=True))
     ek = d["checks"]["expenses_by_kind"]
     rc = 0 if (not d["checks"]["zero_price_fields"] and all(summ["per_asset_sums_ok"].values()) and ek["kinds_sum_equals_expenses"]

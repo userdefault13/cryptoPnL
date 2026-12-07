@@ -24,7 +24,30 @@ NFT_LINE = ("{n} NFTs held have no market price at block {b} and are left out of
 EXITS_TITLE = "Moved out, not sold"
 EXITS_NOTE = "Shown for reference only; not in realized or unrealized PnL."
 NET_NOTE = "Shown beside trading PnL, never merged into it: trading total + income - expenses."
-HASH_EXCLUDED = ("generated_at", "report_md5")
+HASH_EXCLUDED = ("generated_at", "report_md5", "engine_state")   # engine_state: DB-storage metadata (the stored fifo_run md5 can be stale)
+# Canonical engine md5 of the in-memory replay (architect 2026-12-07: a029e309 after the 2026-11-13 reprice of entry 40626). Checked
+# in report.run BEFORE the first write (report.json or pnl_snapshot), for the gated chain and block only.
+CANONICAL_ENGINE_MD5 = {8453: "a029e30979832d6024ee06824f2af5b9"}
+CANONICAL_GATE_BLOCK = {8453: 52911467}
+class EngineMismatch(RuntimeError): pass
+
+def stored_engine_md5(conn, chain):
+    """lots_md5 of the last fifo_run row of the chain (the stored P4 engine state), or None."""
+    r = conn.execute("SELECT lots_md5 FROM fifo_run WHERE chain_id=%s ORDER BY id DESC LIMIT 1", (chain,)).fetchone()
+    return r[0] if r else None
+
+def engine_state(replay, stored):
+    differs = stored is not None and stored != replay
+    return {"replay_engine_md5": replay, "stored_engine_md5": stored, "stored_differs_from_replay": differs,
+            "warning": (f"stored fifo_run engine md5 {stored} differs from the replay {replay}: the stored P4 tables are stale "
+                        "(not rebuilt); the report uses the replay") if differs else None}
+
+def engine_gate_error(chain, as_of, replay, expected=None):
+    """None if the replay may be written; else the reason. expected: explicit EXP_ENGINE_MD5; else the canonical value for the gated
+    chain and block; other chains / blocks have no baseline and are not gated."""
+    exp = expected or (CANONICAL_ENGINE_MD5.get(chain) if CANONICAL_GATE_BLOCK.get(chain) == as_of else None)
+    if exp and replay != exp: return f"replay engine md5 {replay} != EXP_ENGINE_MD5 {exp} (chain {chain}, block {as_of}); nothing written"
+    return None
 SUM_TOL = Decimal("1e-30")   # 50-digit Decimal context: per-asset then total summation can differ in the last digit (cf. p4.INCOME_LINES_TOL)
 VARIANTS = ("all", "excl_low")
 NFT_CATEGORIES = ("gotchis_and_portals", "wearables", "parcels", "installations", "tiles", "forge_items", "other_nfts")
@@ -243,6 +266,7 @@ def compute(conn, chain, as_of=None, overrides=()):
         bt = conn.execute("SELECT ts FROM block WHERE chain_id=%s AND number=%s", (chain, as_of)).fetchone() \
             or conn.execute("SELECT max(ts) FROM ledger_entry WHERE chain_id=%s AND block_number=%s", (chain, as_of)).fetchone()
         ro_end = conn.execute("SHOW transaction_read_only").fetchone()[0]
+        stored = stored_engine_md5(conn, chain)
     finally:
         conn.rollback()
     grp = next((l.group for l in st.lots), f"chain:{chain}")
@@ -251,6 +275,7 @@ def compute(conn, chain, as_of=None, overrides=()):
             "ledger_rows": len(rows), "ledger_rows_at_or_before_as_of": len(upto), "rows_after_as_of": len(rows) - len(upto)}
     d = build(chain, as_of, st, pol, upto, assets, rep, g, ident, chk, meta)
     d["checks"]["read_only_transaction"] = {"transaction_read_only_at_start": ro, "transaction_read_only_at_end": ro_end}
+    d["engine_state"] = engine_state(d["engine"]["engine_md5"], stored)
     return d, snapshot_rows(grp, as_of, rep)
 
 def human_lines(d):
@@ -274,10 +299,12 @@ def human_lines(d):
     out.append(d["disclaimer"])
     return out
 
-def run(conn, chain, as_of, out_dir=None, write_snapshot=True, overrides=()):
+def run(conn, chain, as_of, out_dir=None, write_snapshot=True, overrides=(), expected_engine_md5=None):
     d, rows = compute(conn, chain, as_of, overrides)
     d["report_md5"] = report_md5(d)
     d["generated_at"] = datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+    err = engine_gate_error(chain, d["as_of_block"], d["engine"]["engine_md5"], expected_engine_md5)
+    if err: raise EngineMismatch(err)   # before the first write: no report.json, no pnl_snapshot
     if out_dir:
         os.makedirs(out_dir, exist_ok=True)
         with open(os.path.join(out_dir, "report.json"), "w") as f: f.write(json.dumps(d, indent=1, sort_keys=True) + "\n")

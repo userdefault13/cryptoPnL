@@ -11,6 +11,7 @@ set -euo pipefail
 C=$1; DB=$2; B=$3; PY=${PY:-.venv/bin/python}; cd "$(dirname "$0")/.."
 EXP_V2=${EXP_LEDGER_MD5_V2:?set EXP_LEDGER_MD5_V2}; EXP_VAL=${EXP_LEDGER_MD5_V2_VALUED:?set EXP_LEDGER_MD5_V2_VALUED}
 EXP_ROWS=${EXP_LEDGER_ROWS:?set EXP_LEDGER_ROWS}; EXP_ENGINE=${EXP_ENGINE_MD5:?set EXP_ENGINE_MD5}
+EXP_REPORT=${EXP_REPORT_MD5:?set EXP_REPORT_MD5 (canonical report_md5, docs/P5_RESULTS.md)}
 [ "${ALLOW_CANONICAL_SNAPSHOT:-}" = user_default_q5 ] || { echo "refusing: set ALLOW_CANONICAL_SNAPSHOT=user_default_q5 (the Q5 go) to write pnl_snapshot on $DB"; exit 2; }
 E=docs/evidence; mkdir -p "$E" logs; LOG=$E/p5_0_canonical_snapshot_$C.txt; : > "$LOG"
 fail() { echo "P5.0 CANONICAL SNAPSHOT FAIL: $*" | tee -a "$LOG"; exit 1; }
@@ -38,7 +39,7 @@ echo "$HB" | grep -q "ledger_md5_v2=$EXP_V2 " && echo "$HB" | grep -q "ledger_md
 # rebuilt after it). The engine gate uses the report's in-memory replay (report.json engine_md5), checked below after run 1.
 for n in 1 2; do
   say "== upsert run $n"
-  $PY -m cryptopnl report --chain "$C" --as-of "$B" --out "logs/p5_0_canonical_run$n" > "logs/p5_0_canonical_run$n.txt" 2>/dev/null || fail "report run $n"
+  $PY -m cryptopnl report --chain "$C" --as-of "$B" --expect-engine-md5 "$EXP_ENGINE" --out "logs/p5_0_canonical_run$n" > "logs/p5_0_canonical_run$n.txt" 2>/dev/null || fail "report run $n"
   S=$(tail -1 "logs/p5_0_canonical_run$n.txt"); say "$S"
   say "$(snap_counts)"
 done
@@ -50,7 +51,7 @@ E1=$($PY -c "import json;print(json.load(open('logs/p5_0_canonical_run1/report.j
 say "report engine md5 (in-memory replay) $E1 == EXP_ENGINE_MD5: OK"
 M1=$($PY -c "import json;print(json.load(open('logs/p5_0_canonical_run1/report.json'))['report_md5'])"); M2=$($PY -c "import json;print(json.load(open('logs/p5_0_canonical_run2/report.json'))['report_md5'])")
 [ "$M1" = "$M2" ] || fail "report_md5 differs between the two upsert runs: $M1 / $M2"
-[ -z "${EXP_REPORT_MD5:-}" ] || [ "$M1" = "$EXP_REPORT_MD5" ] || fail "report_md5 $M1 != EXP_REPORT_MD5 $EXP_REPORT_MD5"
+[ "$M1" = "$EXP_REPORT" ] || fail "report_md5 $M1 != EXP_REPORT_MD5 $EXP_REPORT_MD5"
 say "report_md5 $M1 (both runs)"
 U2=$($PY -c "import json,sys; u=json.loads(open(sys.argv[1]).read().strip().splitlines()[-1])['upsert']; print(u['inserted'], u['updated'], u['deleted'])" logs/p5_0_canonical_run2.txt)
 [ "$U2" = "0 0 0" ] || fail "second upsert changed rows (inserted updated deleted: $U2)"
