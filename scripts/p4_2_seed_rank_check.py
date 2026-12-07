@@ -1,12 +1,19 @@
 """P4.2 (architect nit, pricing.py seed): read-only, 0 RPC. Does seeding by price-order rank (Pricer.seed now) pick a different stored
 point than the old rule (the highest price_point id) for any (asset, block)? Compares both choices over pricing.stored_points() and
-counts the ledger rows priced from a point the new rule would not pick (ledger_entry.price_id). Any difference is a CHANGE, not a pass.
+counts the ledger rows priced from a point the new rule would not pick (ledger_entry.price_id).
+Verdicts (P5.0, architect nit): 'no change' (no choice differs, exit 0); 'change, no ledger impact' (choices differ but
+ledger_rows_on_a_changed_choice == 0, exit 0); 'CHANGE' (some ledger row is priced from a point the new rule would not pick, exit 1).
 fallthrough_points: stored points with detail.skipped_pools[*].why == "error" (an earlier pool errored). The new rule skips them
 (seed miss; the block is priced live or left unpriced, never 0); the old rule could still pick them (highest id).
 seed_misses: Pricer.seed(stored_points).seed_misses (one per fallthrough point). Known P3 GHST candidate blocks: 42297928, 43748241.
 Nothing is written: the session is read-only and rolled back.
   scripts/with_ledger_pg.sh env CRYPTOPNL_DSN="dbname=cryptopnl_p41_base" .venv/bin/python scripts/p4_2_seed_rank_check.py 8453 [--out PATH]"""
 import collections, json, sys
+NO_CHANGE, NO_IMPACT, CHANGE = "no change", "change, no ledger impact", "CHANGE"
+def verdict(choice_changed, ledger_rows):
+    if not choice_changed: return NO_CHANGE
+    return CHANGE if ledger_rows > 0 else NO_IMPACT
+def exit_code(v): return 1 if v == CHANGE else 0
 sys.path.insert(0, __import__("os").path.join(__import__("os").path.dirname(__file__), ".."))
 from cryptopnl import db, pricing
 
@@ -38,13 +45,16 @@ def check(conn, chain):
     return {"chain_id": chain, "stored_points": len(pts), "asset_blocks": len(old), "asset_blocks_with_several_points": multi,
             "fallthrough_points": pr.fallthrough_points, "seed_misses": pr.seed_misses,
             "choice_changed": len(diff), "choice_changed_same_price": same_price, "ledger_rows_on_a_changed_choice": rows,
-            "verdict": "no change" if not diff else "CHANGE", "changes": diff}
+            "verdict": verdict(len(diff), rows), "changes": diff}
 
-if __name__ == "__main__":
-    chain = int(sys.argv[1]); out = sys.argv[sys.argv.index("--out") + 1] if "--out" in sys.argv else None
+def main(argv):
+    chain = int(argv[0]); out = argv[argv.index("--out") + 1] if "--out" in argv else None
     conn = db.connect(); conn.execute("SET TRANSACTION READ ONLY")
     try: r = check(conn, chain)
     finally: conn.rollback()
     s = json.dumps(r, indent=1, sort_keys=True) + "\n"
     if out: open(out, "w").write(s)
     print(json.dumps({k: v for k, v in r.items() if k != "changes"}))
+    return exit_code(r["verdict"])
+
+if __name__ == "__main__": sys.exit(main(sys.argv[1:]))

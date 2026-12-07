@@ -72,12 +72,12 @@ class NoTestLinesInReqlog(unittest.TestCase):   # P4.2: fake requests in the uni
         self.assertEqual(r.returncode, 0, r.stderr[-2000:]); self.assertEqual(open(f).read(), "")
     def test_committed_reqlogs_hold_real_sources_only(self):
         d = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "docs", "evidence")
-        names = sorted(n for n in os.listdir(d) if "req" in n.lower())
+        names = sorted(n for n in os.listdir(d) if "reqlog" in n.lower())   # NET_REQLOG files (not the *_netreq.log console logs)
         self.assertTrue(names, "no *req* evidence files")
         seen = 0
         for n in names:
             for i, l in enumerate(open(os.path.join(d, n)), 1):
-                if not l.strip() or l.startswith("=="): continue   # section headers in p4_1_canon_reqlogs.txt
+                if not l.strip() or l.startswith(("==", "#")): continue   # section headers in p4_1_canon_reqlogs.txt; '# NET_REQLOG' header lines
                 ts, src = l.split()[:2]
                 self.assertIn(src, ("rpc", "hypersync", "blockscout", "defillama"), (n, i, l)); self.assertGreater(float(ts), 1.7e9, (n, i, l))
                 seen += 1
@@ -101,7 +101,7 @@ class SeedRankCheckScript(unittest.TestCase):   # scripts/p4_2_seed_rank_check.p
         self.a = self.c.execute("INSERT INTO asset(chain_id, contract, standard, symbol, decimals) VALUES (%s,'\\x0a','erc20','SYN',18) RETURNING id", (self.CH,)).fetchone()[0]
     def tearDown(self):
         self.c.rollback()
-        for t in ("ledger_entry", "price_point", "asset"): self.c.execute(f"DELETE FROM {t} WHERE chain_id=%s", (self.CH,))
+        for t in ("ledger_entry", "price_point", "wallet", "asset"): self.c.execute(f"DELETE FROM {t} WHERE chain_id=%s", (self.CH,))
         self.c.commit()
     def pp(self, block, src, px, detail=None):
         import json
@@ -110,14 +110,15 @@ class SeedRankCheckScript(unittest.TestCase):   # scripts/p4_2_seed_rank_check.p
     def run_check(self):
         import importlib.util
         f = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "scripts", "p4_2_seed_rank_check.py")
-        sp = importlib.util.spec_from_file_location("seed_rank_check", f); m = importlib.util.module_from_spec(sp); sp.loader.exec_module(m)
+        sp = importlib.util.spec_from_file_location("seed_rank_check", f); m = importlib.util.module_from_spec(sp); sp.loader.exec_module(m); self.mod = m
         return m.check(self.c, self.CH)
     def test_no_change_when_the_later_point_ranks_first(self):
         self.pp(10, "dex_reserves_thin", "0.4"); self.pp(10, "dex_slot0", "0.5"); self.pp(11, "dex_slot0", "0.6")
         r = self.run_check(); self.assertEqual((r["asset_blocks"], r["asset_blocks_with_several_points"], r["choice_changed"], r["verdict"], r["fallthrough_points"], r["seed_misses"]), (2, 1, 0, "no change", 0, 0))
     def test_change_reported_when_a_later_point_ranks_lower(self):
         d = self.pp(10, "dex_slot0", "0.5"); t = self.pp(10, "dex_reserves_thin", "0.4")
-        r = self.run_check(); self.assertEqual((r["choice_changed"], r["verdict"], r["fallthrough_points"], r["seed_misses"]), (1, "CHANGE", 0, 0))
+        r = self.run_check(); self.assertEqual((r["choice_changed"], r["verdict"], r["fallthrough_points"], r["seed_misses"]), (1, "change, no ledger impact", 0, 0))
+        self.assertEqual(r["ledger_rows_on_a_changed_choice"], 0)
         self.assertEqual((r["changes"][0]["old"]["id"], r["changes"][0]["new"]["id"]), (t, d))
 
     def test_fallthrough_points_counted_and_not_chosen(self):
@@ -126,9 +127,34 @@ class SeedRankCheckScript(unittest.TestCase):   # scripts/p4_2_seed_rank_check.p
         ft = self.pp(10, "dex_slot0", "0.6", {"pool": "0x" + "bb" * 20, "skipped_pools": [{"pool": "0x" + "aa" * 20, "why": "error"}]})
         only = self.pp(11, "dex_slot0", "0.7", {"pool": "0x" + "bb" * 20, "skipped_pools": [{"pool": "0x" + "aa" * 20, "why": "error"}]})
         r = self.run_check()
-        self.assertEqual((r["fallthrough_points"], r["seed_misses"], r["choice_changed"], r["verdict"]), (2, 2, 2, "CHANGE"))
+        self.assertEqual((r["fallthrough_points"], r["seed_misses"], r["choice_changed"], r["verdict"]), (2, 2, 2, "change, no ledger impact"))
         blocks = {c["block"]: c for c in r["changes"]}
         self.assertEqual((blocks[10]["old"]["id"], blocks[10]["new"]["id"]), (ft, thin))  # old: highest id; new: skips fallthrough
         self.assertIsNone(blocks[11]["new"]); self.assertEqual(blocks[11]["old"]["id"], only)  # new leaves the block unseeded
+
+    def ledger_row(self, price_id):   # SYNTHETIC ledger row priced from price_point price_id
+        w = self.c.execute("INSERT INTO wallet(chain_id, address) VALUES (%s,%s) RETURNING id", (self.CH, b"\x02" * 20)).fetchone()[0]
+        self.c.execute("""INSERT INTO ledger_entry(wallet_id, asset_id, chain_id, tx_hash, log_index, block_number, ts, qty, category, price_usdc,
+            price_source, price_confidence_label, price_id) VALUES (%s,%s,%s,%s,0,10,now(),1,'swap',0.4,'dex_reserves_thin','high',%s)""",
+            (w, self.a, self.CH, b"\x0b" * 32, price_id))
+    def test_change_with_ledger_impact_is_CHANGE_and_exits_nonzero(self):   # P5.0 verdict nit
+        d = self.pp(10, "dex_slot0", "0.5"); t = self.pp(10, "dex_reserves_thin", "0.4"); self.ledger_row(t)
+        r = self.run_check(); self.assertEqual((r["choice_changed"], r["ledger_rows_on_a_changed_choice"], r["verdict"]), (1, 1, "CHANGE"))
+        self.assertEqual(self.mod.exit_code(r["verdict"]), 1)
+    def test_no_ledger_impact_exits_zero(self):
+        self.pp(10, "dex_slot0", "0.5"); t = self.pp(10, "dex_reserves_thin", "0.4")
+        r = self.run_check(); self.assertEqual((r["verdict"], self.mod.exit_code(r["verdict"])), ("change, no ledger impact", 0))
+    def test_no_change_exits_zero(self):
+        self.pp(10, "dex_slot0", "0.5")
+        r = self.run_check(); self.assertEqual((r["verdict"], self.mod.exit_code(r["verdict"])), ("no change", 0))
+
+class SeedRankVerdict(unittest.TestCase):   # P5.0: the three verdicts and their exit codes (pure, no DB)
+    def setUp(self):
+        import importlib.util
+        f = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "scripts", "p4_2_seed_rank_check.py")
+        sp = importlib.util.spec_from_file_location("seed_rank_check_v", f); self.m = importlib.util.module_from_spec(sp); sp.loader.exec_module(self.m)
+    def test_no_change(self): self.assertEqual((self.m.verdict(0, 0), self.m.exit_code(self.m.verdict(0, 0))), ("no change", 0))
+    def test_change_no_ledger_impact(self): self.assertEqual((self.m.verdict(1, 0), self.m.exit_code(self.m.verdict(1, 0))), ("change, no ledger impact", 0))
+    def test_CHANGE(self): self.assertEqual((self.m.verdict(1, 1), self.m.exit_code(self.m.verdict(1, 1))), ("CHANGE", 1))
 
 if __name__ == "__main__": unittest.main()
