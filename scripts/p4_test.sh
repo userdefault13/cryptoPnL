@@ -57,7 +57,9 @@ pg=$($PY -c "import json,sys; from cryptopnl.pockets import ghst_gate_error as e
   "$E/p4_reconcile_$C.json" "${EXP_GHST_POCKET_WEI:-652629999999999997500}")
 [ "$pg" = ok ] || fail "GHST pocket gate: $pg"
 echo "== 6 snapshot x2"
-for n in 1 2; do CRYPTOPNL_DSN="dbname=$DST" $PY -m cryptopnl.p4 snapshot --chain "$C" --out "$E/p4_snapshot_${C}_$n.json" | tail -1; done
+# P5.0 guard (architect ruling, PR #11 at 8712ac8): the copy's stored engine is the rebuild of step 3, so it is fresh; the flag only
+# lets the second run replace the first run's pnl_snapshot rows. A stale stored engine still refuses.
+for n in 1 2; do CRYPTOPNL_DSN="dbname=$DST" $PY -m cryptopnl.p4 snapshot --chain "$C" --replace-existing-snapshot --out "$E/p4_snapshot_${C}_$n.json" 2>> logs/p4_snapshot_guard_$C.err | tail -1; done
 cmp "$E/p4_snapshot_${C}_1.json" "$E/p4_snapshot_${C}_2.json" || fail "snapshots differ"
 echo "snapshot byte-identical: OK ($(md5sum < "$E/p4_snapshot_${C}_1.json" | cut -c1-32))"
 echo "== 7 unit suites (pure engine)"

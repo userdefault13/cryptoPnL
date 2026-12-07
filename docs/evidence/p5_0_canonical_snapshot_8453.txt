@@ -1,0 +1,18 @@
+== P5.0 canonical pnl_snapshot upsert, LAST step: cryptopnl_p41_base, chain 8453, block 52911467, 2026-12-07 14:50 PST
+== before
+ledger_rows=1647 ledger_md5_v2=eaead37d4a6b3e7e678f5b375cc8b6fd ledger_md5_v2_valued=9fb7f563a36e861f1246873abd5e4d7e fifo_lot_md5=be396f7af8e9311100195ef90d537e7f lot_disposal_md5=da188e201aa1a33e72ec3070ca85cb1e fifo_run_lots_md5=7a6a6b3ed4bd60ca44bbd6b49ac7c695
+pnl_snapshot rows (chain 8453)=0 (all chains)=0 at block 52911467: - md5=-
+== upsert run 1
+{"as_of_block": 52911467, "engine_md5": "a029e30979832d6024ee06824f2af5b9", "expenses_by_kind": {"expenses_usdc": "6.3870242856451961148830978031311663536334926894946", "fee_kind_equals_gas_expense": true, "fee_kind_usdc": "6.3653805801485305559789398353131158809668911040664", "gas_expense_usdc": "6.3653805801485305559789398353131158809668911040664", "kinds_sum_equals_expenses": true, "other_kinds": [], "sum_of_kinds_usdc": "6.3870242856451961148830978031311663536334926894946"}, "per_asset_sums_ok": {"all": true, "excl_low": true}, "pnl_snapshot_md5": "0fef83522f21882414c2c7eadc88bc86", "pnl_snapshot_rows": 190, "pnl_snapshot_rows_produced": 190, "read_only": {"transaction_read_only_at_end": "on", "transaction_read_only_at_start": "on"}, "report_md5": "ea6ce938b256a4667b0a1ede46c77948", "total_residual": "0", "upsert": {"deleted": 0, "inserted": 190, "unchanged": 0, "updated": 0}, "zero_price_fields": 0}
+pnl_snapshot rows (chain 8453)=190 (all chains)=190 at block 52911467: all,excl_low md5=0fef83522f21882414c2c7eadc88bc86
+== upsert run 2
+{"as_of_block": 52911467, "engine_md5": "a029e30979832d6024ee06824f2af5b9", "expenses_by_kind": {"expenses_usdc": "6.3870242856451961148830978031311663536334926894946", "fee_kind_equals_gas_expense": true, "fee_kind_usdc": "6.3653805801485305559789398353131158809668911040664", "gas_expense_usdc": "6.3653805801485305559789398353131158809668911040664", "kinds_sum_equals_expenses": true, "other_kinds": [], "sum_of_kinds_usdc": "6.3870242856451961148830978031311663536334926894946"}, "per_asset_sums_ok": {"all": true, "excl_low": true}, "pnl_snapshot_md5": "0fef83522f21882414c2c7eadc88bc86", "pnl_snapshot_rows": 190, "pnl_snapshot_rows_produced": 190, "read_only": {"transaction_read_only_at_end": "on", "transaction_read_only_at_start": "on"}, "report_md5": "ea6ce938b256a4667b0a1ede46c77948", "total_residual": "0", "upsert": {"deleted": 0, "inserted": 0, "unchanged": 190, "updated": 0}, "zero_price_fields": 0}
+pnl_snapshot rows (chain 8453)=190 (all chains)=190 at block 52911467: all,excl_low md5=0fef83522f21882414c2c7eadc88bc86
+== after
+ledger_rows=1647 ledger_md5_v2=eaead37d4a6b3e7e678f5b375cc8b6fd ledger_md5_v2_valued=9fb7f563a36e861f1246873abd5e4d7e fifo_lot_md5=be396f7af8e9311100195ef90d537e7f lot_disposal_md5=da188e201aa1a33e72ec3070ca85cb1e fifo_run_lots_md5=7a6a6b3ed4bd60ca44bbd6b49ac7c695
+v2, v2_valued, fifo_lot / lot_disposal tables and stored fifo_run unchanged: OK
+report engine md5 (in-memory replay) a029e30979832d6024ee06824f2af5b9 == EXP_ENGINE_MD5: OK
+report_md5 ea6ce938b256a4667b0a1ede46c77948 (both runs)
+second upsert: inserted 0, updated 0, deleted 0
+reqlog header-only: 0 RPC, 0 HyperSync
+P5.0 CANONICAL SNAPSHOT PASS

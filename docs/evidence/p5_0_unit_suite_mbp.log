@@ -1,0 +1,6 @@
+P5.0 unit suite, MBP local PG scratch DB cryptopnl_unit_p50x (created for the run, dropped after), 2026-12-07 ~1:47 PM PT, head 97358ca
+command: CRYPTOPNL_DSN=postgresql:///cryptopnl_unit_p50x ENVIO_API_TOKEN=x .venv/bin/python -W ignore -m unittest discover -t . -s tests
+----------------------------------------------------------------------
+Ran 348 tests in 18.704s
+
+OK (skipped=11)

@@ -1,0 +1,29 @@
+OK   report_md5 recomputed == stored (run 1, run 2): ea6ce938b256a4667b0a1ede46c77948
+OK   idempotent: report_md5 run 1 == run 2: ea6ce938b256a4667b0a1ede46c77948 / ea6ce938b256a4667b0a1ede46c77948
+OK   report.json equal except generated_at
+INFO EXP_REPORT_MD5 not set: record ea6ce938b256a4667b0a1ede46c77948
+OK   per-asset sums == totals [all] (tol 1E-30): {'realized_usdc': '3.55801E-47', 'unrealized_usdc': '6E-50', 'market_value_usdc': '1.6E-48', 'open_basis_usdc': '7E-49'}
+OK   headline = realized + unrealized [all]
+OK   net incl. income and expenses = total + income - expenses [all]
+OK   per-asset sums == totals [excl_low] (tol 1E-30): {'realized_usdc': '1.940E-47', 'unrealized_usdc': '0E-49', 'market_value_usdc': '5E-49', 'open_basis_usdc': '0E-48'}
+OK   headline = realized + unrealized [excl_low]
+OK   net incl. income and expenses = total + income - expenses [excl_low]
+OK   exit display_mv in no total: exit_display_mv_usdc 3147.4960257622766683857452787744575260207260788438
+OK   exits section: 78 exits, 16 pending
+OK   unpriced-NFT line (fixed copy, per-category counts): 318 NFTs held have no market price at block 52911467 and are left out of unrealized PnL (not valued at 0 or at cost). {"forge_items": "189", "gotchis_and_portals": "23", "installations": "47", "other_nfts": "10", "parcels": "31", "tiles": "9", "wearables": "9"}
+OK   footer, owner user_default, no personal name
+OK   read-only transaction (SHOW transaction_read_only): {'transaction_read_only_at_end': 'on', 'transaction_read_only_at_start': 'on'}
+OK   no 0 price in report.json: []
+OK   engine md5 (in-memory replay) == EXP_ENGINE_MD5: a029e30979832d6024ee06824f2af5b9
+OK   reconciliation (report policy) acceptance PASS, |residual| <= 1E-30: 0
+OK   expenses by kind sum to expenses_usdc: {'Gas with no trade': '6.3653805801485305559789398353131158809668911040664', 'Spends': '0.021643705496665558904157967818050472666601585428234'}
+OK   fee kind ('Gas with no trade') == gas_expense_usdc: fee 6.3653805801485305559789398353131158809668911040664 / gas_expense 6.3653805801485305559789398353131158809668911040664
+OK   no other expense kinds: ['fee', 'spend']
+OK   policy_overrides records the D3 NFT override: {'nft_mark': 'exclude_all_nfts_d3'}
+OK   NFT category labels (Gotchis and portals)
+OK   realized == lot_disposal sum [all] (tol 1E-30): db -117.3720574128151666501567003496549075515779551127034933477168 over 394 disposals; diff 3.34933477168E-47
+OK   realized == lot_disposal sum [excl_low] (tol 1E-30): db -116.6317945899970547050668380221756704552375363373984432377568 over 380 disposals; diff 1.84432377568E-47
+OK   no 0 (or negative) price in the DB price columns: {'ledger_entry': 0, 'price_point': 0, 'p3_mark': 0, 'pnl_snapshot': 0}
+OK   pnl_snapshot holds both variants at as_of
+OK   header-only reqlog (0 RPC, 0 HyperSync): 1 line(s), 0 request line(s)
+P5.0 CHECKS PASS

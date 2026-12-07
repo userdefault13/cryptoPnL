@@ -1,0 +1,1 @@
+p4 snapshot refused: pnl_snapshot holds 190 rows for chain 8453 at block 52911467. Pass --replace-existing-snapshot to replace them (P5.0 guard).
