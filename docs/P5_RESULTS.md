@@ -163,3 +163,21 @@ report with `--no-snapshot-upsert`: report_md5 `ea6ce938b256a4667b0a1ede46c77948
 `7a6a6b3e…` vs replay `a029e309…` with the warning. Wrong `--expect-engine-md5`: refused, nothing written. `p4 snapshot` on the copy:
 refused on both reasons, 190 rows before and after. p41_base pnl_snapshot 190 rows (read-only count). Copy dropped by exact name.
 Unit suite, MBP scratch DB: 355 tests OK (11 skipped).
+
+## Architect ruling on PR #11 at 8712ac8 (option a, modified), 2026-12-07
+1. `--replace-existing-snapshot` overrides only the "pnl_snapshot rows exist" refusal. A stale stored engine (stored fifo_run md5 !=
+   replay) always refuses, with or without the flag. The flag is off by default; when used, stderr gets `WARNING: --replace-existing-snapshot used ...`.
+2. `scripts/p4_test.sh` step 6 passes the flag on both `p4 snapshot` runs (guard stderr appended to `logs/p4_snapshot_guard_<chain>.err`).
+   On the scratch copy the stored engine by step 6 is the step-3 rebuild, `a029e309…` (last fifo_run row), so the stale-engine refusal
+   does not fire. The copy inherits the 190 P5 rows of p41_base, so both runs log the rows-exist WARNING and replace them.
+Nice to have: `p5_0_canonical_snapshot.sh` now appends the report's stderr (the engine_state warning) to its log instead of /dev/null. Not run.
+
+Scratch runs on omarchywin :5442 (copies of cryptopnl_p41_base, code 2827c09, ~3:18 PM PT):
+- `p4_test.sh 8453 cryptopnl_p41_base cryptopnl_p4_5_0_p4t`: **P4 PASS chain 8453** (`docs/evidence/p5_0_scratch_p4_test.log`). v2
+  `eaead37d…`, v2_valued `9fb7f563…` over 1647 rows; rebuild engine `a029e309…`; incremental == rebuild; residual 0; snapshot x2
+  byte-identical `073c7309…`. Guard stderr: `docs/evidence/p5_0_scratch_p4_snapshot_guard_stderr.txt`. Without the flag, `p4 snapshot`
+  on the copy refused: "pnl_snapshot holds 190 rows ..." (`docs/evidence/p5_0_scratch_p4_snapshot_noflag.txt`).
+- `p5_0_test.sh 8453 cryptopnl_p41_base cryptopnl_p4_5_0_run` with EXP_REPORT_MD5 set: **P5.0 PASS**, all checks OK including
+  EXP_REPORT_MD5 `ea6ce938b256a4667b0a1ede46c77948` (`docs/evidence/p5_0_scratch_p5_0_test.log`, `p5_0_scratch_rerun_checks_8453.txt`,
+  `p5_0_scratch_rerun_report_8453.json`, `p5_0_scratch_rerun_reqlog.txt`). On this copy engine_state: stored = replay = `a029e309…`.
+- Both scratch DBs dropped by exact name; no `*5_0*` database remains. cryptopnl_p41_base pnl_snapshot 190 rows (read-only count).
