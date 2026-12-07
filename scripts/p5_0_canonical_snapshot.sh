@@ -39,7 +39,7 @@ echo "$HB" | grep -q "ledger_md5_v2=$EXP_V2 " && echo "$HB" | grep -q "ledger_md
 # rebuilt after it). The engine gate uses the report's in-memory replay (report.json engine_md5), checked below after run 1.
 for n in 1 2; do
   say "== upsert run $n"
-  $PY -m cryptopnl report --chain "$C" --as-of "$B" --expect-engine-md5 "$EXP_ENGINE" --out "logs/p5_0_canonical_run$n" > "logs/p5_0_canonical_run$n.txt" 2>/dev/null || fail "report run $n"
+  $PY -m cryptopnl report --chain "$C" --as-of "$B" --expect-engine-md5 "$EXP_ENGINE" --out "logs/p5_0_canonical_run$n" > "logs/p5_0_canonical_run$n.txt" 2> >(grep -v '^STATS ' >> "$LOG") || fail "report run $n"   # stderr (engine_state warning) to the log
   S=$(tail -1 "logs/p5_0_canonical_run$n.txt"); say "$S"
   say "$(snap_counts)"
 done
