@@ -49,9 +49,36 @@ EXP_ENGINE_MD5=a029e30979832d6024ee06824f2af5b9 scripts/with_ledger_pg.sh script
    md5 of the in-memory replay; report-policy reconciliation PASS; fixed copy; header-only NET_REQLOG (0 RPC, 0 HyperSync).
 4. The copy is dropped by exact name.
 
-Engine md5 note: the brief lists engine `7a6a6b3e…`. That is the pre-reprice engine md5 (§12 / P4.1). After the 2026-11-13 reprice
-of entry 40626 the canonical p4_test gives `a029e30979832d6024ee06824f2af5b9` (P4_RESULTS §13c, `docs/evidence/p4_rebuild_8453.json`
-on main); the gate uses that value. Open question for the architect.
+Engine md5 gate: `EXP_ENGINE_MD5=a029e30979832d6024ee06824f2af5b9` (architect, 2026-12-07; the value of the canonical p4_test after
+the 2026-11-13 reprice of entry 40626, P4_RESULTS §13c). No P5.0 gate or script references the older pre-reprice value.
+
+## Architect answers on PR #11 (2026-12-07), applied
+1. Engine md5 gate = `a029e30979832d6024ee06824f2af5b9`.
+2. `p4_policy.json` unchanged. The report-level `ExcludeNft` override is kept and recorded in report.json `policy_overrides`
+   (`{"nft_mark": "exclude_all_nfts_d3"}`; test). report.json prints the report-policy residual under `checks.report_residual`
+   (`total_residual`, `abs_total_residual`, `tolerance` 1E-30, `ok`); a test asserts |report residual| <= SUM_TOL and that a larger
+   residual is flagged. `p5_0_test.sh` still requires P4's reconciliation residual to be exactly 0 (from `p4_reconcile`).
+3. The NFT category key `gotchis_and_portals` stays; each category carries a `label` for user-facing / md copy
+   ('Gotchis and portals', 'Wearables', 'Parcels', 'Installations', 'Tiles', 'Forge items', 'Other NFTs'); the printed copy uses labels.
+4. Net uses all expenses (`expenses_usdc`). `expenses_by_kind_usdc` is kept, plus `expenses_by_kind_labels`: kind `fee` =
+   'Gas with no trade', kind `spend` = 'Spends'. `checks.expenses_by_kind` records the sum of kinds, expenses_usdc, the fee kind,
+   gas_expense_usdc and three booleans. Tests (synthetic: fee 0.75 + spend 0.25) and `p5_0_check.py` assert the kinds sum to
+   expenses_usdc and the fee kind equals gas_expense_usdc, with no other kinds. From the code (`fifo.py`): only kinds `fee`
+   (gas with no trade leg) and `spend` (DESIGN §9 r9) set `expense`; `expenses_usdc` sums every disposal's expense and
+   `gas_expense_usdc` sums kind `fee`. On the MBP's local P4.1 DB (non-canonical, 1639 rows, no spend rows): 'Gas with no trade'
+   6.2287…, 'Spends' 0, all expenses 6.2287…. The committed canonical P4 evidence has expenses_usdc 6.3870… and gas_expense_usdc
+   6.3653…, a difference of 0.0216… that is presumably the spend kind; the canonical split is not verified until the canonical run.
+
+## Q5 (user_default, via the CoS, 2026-12-07): canonical pnl_snapshot upsert, LAST step
+`scripts/p5_0_canonical_snapshot.sh <chain> cryptopnl_p41_base <gate block>`: after all canonical P5.0 gates pass (it refuses unless
+`docs/evidence/p5_0_checks_<chain>.txt` ends with `P5.0 CHECKS PASS` and `ALLOW_CANONICAL_SNAPSHOT=user_default_q5` is set), it
+records the before state (v2, v2_valued, rows, fifo_lot / lot_disposal table md5s, fifo_run engine md5, pnl_snapshot row counts and
+md5), runs `cryptopnl report` twice on the canonical DB (idempotent upsert, both variants; writes only pnl_snapshot, the reads are
+in a READ ONLY transaction), records the counts after each run, re-checks the hashes (must be identical to before), checks
+report_md5 equal across runs (= EXP_REPORT_MD5 if set), and requires the second upsert to be inserted 0 / updated 0 / deleted 0.
+Evidence: `docs/evidence/p5_0_canonical_snapshot_<chain>.txt`. **Not run on the canonical DB** (waits for the CoS unlock ping).
+Dry run on the MBP scratch copy `cryptopnl_p4_5_0_mbp` (non-canonical): PASS; hashes unchanged; pnl_snapshot 192 rows before and
+after; both upserts 0/0/0 (the rehearsal had already written them); reqlog header-only.
 
 ## Evidence so far (MBP, local PG, not canonical)
 - Full unit suite on MBP scratch DB `cryptopnl_unit_p50` (created and dropped): **Ran 345 tests, OK (skipped=11)**
