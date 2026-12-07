@@ -34,7 +34,8 @@ say "== P5.0 canonical pnl_snapshot upsert, LAST step: $DB, chain $C, block $B, 
 say "== before"; HB=$(hashes $E/p5_0_canonical_ledger_md5_${C}_before.txt); say "$HB"; say "$(snap_counts)"
 echo "$HB" | grep -q "ledger_md5_v2=$EXP_V2 " && echo "$HB" | grep -q "ledger_md5_v2_valued=$EXP_VAL " && echo "$HB" | grep -q "ledger_rows=$EXP_ROWS " \
   || fail "before: v2 / v2_valued / rows differ from the baselines"
-echo "$HB" | grep -q "fifo_run_lots_md5=$EXP_ENGINE" || fail "before: engine md5 (fifo_run) differs from EXP_ENGINE_MD5 $EXP_ENGINE"
+# The stored fifo_run on the canonical DB is informational: it predates the 2026-11-13 reprice of entry 40626 (p41_base was not
+# rebuilt after it). The engine gate uses the report's in-memory replay (report.json engine_md5), checked below after run 1.
 for n in 1 2; do
   say "== upsert run $n"
   $PY -m cryptopnl report --chain "$C" --as-of "$B" --out "logs/p5_0_canonical_run$n" > "logs/p5_0_canonical_run$n.txt" 2>/dev/null || fail "report run $n"
@@ -43,7 +44,10 @@ for n in 1 2; do
 done
 say "== after"; HA=$(hashes $E/p5_0_canonical_ledger_md5_${C}_after.txt); say "$HA"
 [ "$HA" = "$HB" ] || fail "v2 / v2_valued / engine md5s changed across the upsert"
-say "v2, v2_valued and engine md5s unchanged: OK"
+say "v2, v2_valued, fifo_lot / lot_disposal tables and stored fifo_run unchanged: OK"
+E1=$($PY -c "import json;print(json.load(open('logs/p5_0_canonical_run1/report.json'))['engine']['engine_md5'])"); E2=$($PY -c "import json;print(json.load(open('logs/p5_0_canonical_run2/report.json'))['engine']['engine_md5'])")
+[ "$E1" = "$EXP_ENGINE" ] && [ "$E2" = "$EXP_ENGINE" ] || fail "report engine md5 (in-memory replay) $E1 / $E2 != EXP_ENGINE_MD5 $EXP_ENGINE"
+say "report engine md5 (in-memory replay) $E1 == EXP_ENGINE_MD5: OK"
 M1=$($PY -c "import json;print(json.load(open('logs/p5_0_canonical_run1/report.json'))['report_md5'])"); M2=$($PY -c "import json;print(json.load(open('logs/p5_0_canonical_run2/report.json'))['report_md5'])")
 [ "$M1" = "$M2" ] || fail "report_md5 differs between the two upsert runs: $M1 / $M2"
 [ -z "${EXP_REPORT_MD5:-}" ] || [ "$M1" = "$EXP_REPORT_MD5" ] || fail "report_md5 $M1 != EXP_REPORT_MD5 $EXP_REPORT_MD5"
