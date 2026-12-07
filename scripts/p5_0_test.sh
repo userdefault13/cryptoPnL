@@ -42,3 +42,5 @@ CRYPTOPNL_DSN="dbname=$DST" $PY scripts/p5_0_check.py "$C" "$OUT/run1" "$OUT/run
 echo "== 4 cleanup"
 if [ "${KEEP_DST:-0}" = 1 ]; then echo "kept $DST (KEEP_DST=1)"; else dropdb "$DST"; echo "dropped $DST"; fi
 echo "P5.0 PASS chain $C report_md5 $(j "$E/p5_0_report_$C.json" "d['report_md5']") ($(( $(date +%s) - T0 )) s)"
+echo "NEXT (LAST step, not run here): user_default's Q5 canonical pnl_snapshot upsert on $SRC:"
+echo "  ALLOW_CANONICAL_SNAPSHOT=user_default_q5 EXP_LEDGER_MD5_V2=... EXP_LEDGER_ROWS=... EXP_LEDGER_MD5_V2_VALUED=... EXP_ENGINE_MD5=... scripts/with_ledger_pg.sh scripts/p5_0_canonical_snapshot.sh $C $SRC $B"
