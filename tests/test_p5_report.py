@@ -53,13 +53,40 @@ class ReportPure(unittest.TestCase):
     def test_all_nfts_excluded_and_counted(self):
         d = build(state())
         self.assertEqual(d["nfts"]["line"], "1 NFTs held have no market price at block 5 and are left out of unrealized PnL (not valued at 0 or at cost).")
-        self.assertEqual(d["nfts"]["by_category"]["gotchis_and_portals"], {"held": "1", "lots": 1, "pending_basis_lots": 0})
+        self.assertEqual(d["nfts"]["by_category"]["gotchis_and_portals"], {"label": "Gotchis and portals", "held": "1", "lots": 1, "pending_basis_lots": 0})
         self.assertEqual(set(d["nfts"]["by_category"]), set(R.NFT_CATEGORIES))
         self.assertEqual(d["totals"]["all"]["unmarked_nft_lots"], 1)
     def test_unpriced_nft_line_printed_at_zero(self):
         d = build(state(nft=False))
         self.assertTrue(d["nfts"]["line"].startswith("0 NFTs held have no market price at block 5"))
         self.assertTrue(all(c["held"] == "0" for c in d["nfts"]["by_category"].values()))
+        self.assertIn("  Gotchis and portals: 0", "\n".join(R.human_lines(d)))
+    def test_policy_override_recorded_and_p4_policy_unchanged(self):
+        d = build(state())
+        self.assertEqual(d["policy_overrides"], {"nft_mark": R.ExcludeNft.name})
+        self.assertEqual(json.load(open(os.path.join(os.path.dirname(R.__file__), "p4_policy.json")))["nft_mark"], "p3_price_else_exclude")
+    def test_report_residual_printed_and_within_tol(self):   # architect 2026-12-07
+        r = build(state())["checks"]["report_residual"]
+        self.assertEqual(D(r["tolerance"]), D("1e-30")); self.assertTrue(r["ok"], r); self.assertLessEqual(abs(D(r["total_residual"])), D("1e-30"))
+        chk = {"acceptance": "PASS", "identity_pass": True, "total": {"residual": D("-1e-20")}, "failures": [], "tolerance_usdc": D("0.01")}
+        st = state(); pol = fifo.Policy(nft_mark=R.ExcludeNft(), mark=lambda a, b, lot=None: fifo.Mark(D(12), "p3_mark:fixture@5", "high"))
+        d = R.build(8453, 5, st, pol, rows(), ASSETS, fifo.report(st, pol, 5), fifo.gas(st), fifo.identity(st), chk, {})
+        self.assertEqual((D(d["checks"]["report_residual"]["total_residual"]), d["checks"]["report_residual"]["ok"]), (D("-1e-20"), False))
+    def test_expense_kinds_sum_to_expenses_and_fee_kind_is_gas_expense(self):   # architect 2026-12-07: 'Gas with no trade' (fee), 'Spends'
+        st = state()
+        st.disposals.append(fifo.Disposal(id=3, lot=1, entry=11, block=2, qty=D(0), kind="fee", proceeds=D(1), proceeds_source="fixture",
+                                          proceeds_label="high", cost=D(1), expense=D("0.75")))
+        st.disposals.append(fifo.Disposal(id=4, lot=1, entry=11, block=2, qty=D(0), kind="spend", proceeds=D(2), proceeds_source="fixture",
+                                          proceeds_label="high", cost=D(2), expense=D("0.25")))
+        d = build(st); L = d["lines"]; k = d["checks"]["expenses_by_kind"]
+        self.assertEqual(L["expenses_by_kind_usdc"], {"fee": "0.75", "spend": "0.25"})
+        self.assertEqual(L["expenses_by_kind_labels"], {"Gas with no trade": "0.75", "Spends": "0.25"})
+        self.assertEqual(L["expenses_usdc"], "1")
+        self.assertTrue(k["kinds_sum_equals_expenses"], k); self.assertTrue(k["fee_kind_equals_gas_expense"], k); self.assertEqual(k["other_kinds"], [])
+        self.assertEqual(k["fee_kind_usdc"], L["tradeless_gas_expense_usdc"])
+        txt = "\n".join(R.human_lines(d))
+        self.assertIn("Gas with no trade: 0.75 USDC", txt); self.assertIn("Spends: 0.25 USDC", txt); self.assertIn("All expenses: 1 USDC", txt)
+        self.assertNotIn("Tradeless-gas", txt)
         self.assertIn(d["nfts"]["line"], R.human_lines({**d, "chain_id": 1, "as_of_block": 5}))
     def test_footer_owner_and_no_personal_name(self):
         d = build(state()); txt = json.dumps(d) + "\n".join(R.human_lines(d))

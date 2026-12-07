@@ -28,6 +28,11 @@ HASH_EXCLUDED = ("generated_at", "report_md5")
 SUM_TOL = Decimal("1e-30")   # 50-digit Decimal context: per-asset then total summation can differ in the last digit (cf. p4.INCOME_LINES_TOL)
 VARIANTS = ("all", "excl_low")
 NFT_CATEGORIES = ("gotchis_and_portals", "wearables", "parcels", "installations", "tiles", "forge_items", "other_nfts")
+# user-facing / md labels of the category keys (architect, 2026-12-07: the key gotchis_and_portals stays; its label is 'Gotchis and portals')
+NFT_CATEGORY_LABELS = {"gotchis_and_portals": "Gotchis and portals", "wearables": "Wearables", "parcels": "Parcels",
+                       "installations": "Installations", "tiles": "Tiles", "forge_items": "Forge items", "other_nfts": "Other NFTs"}
+# labels of expenses_by_kind (architect, 2026-12-07): the fee kind is gas with no trade leg; spend is DESIGN §9 r9
+EXPENSE_KIND_LABELS = {"fee": "Gas with no trade", "spend": "Spends"}
 
 class ExcludeNft:
     """D3 (user_default, 2026-11-22): every NFT is left out of unrealized PnL and counted; no NFT mark of any kind."""
@@ -124,7 +129,7 @@ def build(chain, as_of, st, pol, rows, assets, rep, g, ident, chk, meta):
         c["held"] += l.qty; c["lots"] += 1; c["pending_basis_lots"] += l.status == "pending"
     n_nft = sum((c["held"] for c in cats.values()), Decimal(0))
     nfts = {"line": NFT_LINE.format(n=_s(n_nft), b=as_of), "held": _s(n_nft), "lots": sum(c["lots"] for c in cats.values()),
-            "by_category": {k: {"held": _s(c["held"]), "lots": c["lots"], "pending_basis_lots": c["pending_basis_lots"]} for k, c in cats.items()},
+            "by_category": {k: {"label": NFT_CATEGORY_LABELS[k], "held": _s(c["held"]), "lots": c["lots"], "pending_basis_lots": c["pending_basis_lots"]} for k, c in cats.items()},
             "ruling": "D3 (user_default, 2026-11-22): all NFTs excluded and counted"}
     ex = []
     for d in sorted((d for d in st.disposals if d.kind == "exit"), key=lambda d: d.id):
@@ -136,6 +141,9 @@ def build(chain, as_of, st, pol, rows, assets, rep, g, ident, chk, meta):
     exits = {"title": EXITS_TITLE, "note": EXITS_NOTE, "count": rep["exits"], "exits_pending": rep["exits_pending"],
              "exit_basis_usdc": rep["exit_basis_usdc"], "exit_display_mv_usdc": rep["exit_display_mv_usdc"], "rows": ex}
     checks["zero_price_fields"] = []   # filled below over the whole report
+    by_kind_labels = {EXPENSE_KIND_LABELS.get(k, k): _s(v) for k, v in sorted(exp_by_kind.items())}
+    kind_sum = sum(exp_by_kind.values(), Decimal(0))
+    rep_residual = Decimal(chk["total"]["residual"])
     d = {"schema": "cryptopnl.report/p5.0", "owner": OWNER, "chain_id": chain, "as_of_block": as_of, **meta,
          "policy": pol.describe(), "policy_overrides": {"nft_mark": ExcludeNft.name},
          "engine": {"engine_md5": fifo.md5(st), "lots": len(st.lots), "disposals": len(st.disposals), "identity": ident},
@@ -144,6 +152,7 @@ def build(chain, as_of, st, pol, rows, assets, rep, g, ident, chk, meta):
                    "income_lines": p4._j(p4.income_lines(st, rows, rep["income_usdc"])), "income_unpriced_entries": rep["income_unpriced"],
                    "tradeless_gas_expense_usdc": g["gas_expense_usdc"], "tradeless_gas_expense_resolved_usdc": g["gas_expense_resolved_usdc"],
                    "expenses_usdc": rep["expenses_usdc"], "expenses_by_kind_usdc": {k: _s(v) for k, v in sorted(exp_by_kind.items())},
+                   "expenses_by_kind_labels": by_kind_labels,
                    "net_incl_income_and_expenses_usdc": lines_net, "net_note": NET_NOTE},
          "totals": totals, "assets": by_variant, "nfts": nfts, "moved_out_not_sold": exits, "gas": g,
          "counts": {k: rep[k] for k in ("pending_lots_open", "pending_lots_total", "pending_disposals", "pending_reasons", "craft_lots",
@@ -153,7 +162,15 @@ def build(chain, as_of, st, pol, rows, assets, rep, g, ident, chk, meta):
          "checks": checks, "disclaimer": DISCLAIMER}
     d = p4._j(d)
     d["checks"]["zero_price_fields"] = zero_prices(d)
-    d["checks"]["display_mv_in_no_total"] = True   # by construction: totals come from fifo.report, which skips exits (pinned by tests)
+    d["checks"]["display_mv_in_no_total"] = True
+    # architect 2026-12-07: the report policy (D3) residual is printed as is and held to SUM_TOL; P4's exact residual-0 gate stays in p4_test
+    d["checks"]["report_residual"] = {"total_residual": _s(rep_residual), "abs_total_residual": _s(abs(rep_residual)), "tolerance": _s(SUM_TOL),
+                                      "ok": abs(rep_residual) <= SUM_TOL}
+    d["checks"]["expenses_by_kind"] = {"sum_of_kinds_usdc": _s(kind_sum), "expenses_usdc": rep["expenses_usdc"],
+                                       "fee_kind_usdc": _s(exp_by_kind.get("fee", Decimal(0))), "gas_expense_usdc": g["gas_expense_usdc"],
+                                       "kinds_sum_equals_expenses": abs(kind_sum - expenses) <= SUM_TOL,
+                                       "fee_kind_equals_gas_expense": abs(exp_by_kind.get("fee", Decimal(0)) - gas_exp) <= SUM_TOL,
+                                       "other_kinds": sorted(k for k in exp_by_kind if k not in EXPENSE_KIND_LABELS)}   # by construction: totals come from fifo.report, which skips exits (pinned by tests)
     assert_no_floats(d)
     return d
 
@@ -167,6 +184,14 @@ def snapshot_rows(grp, as_of, rep):
 
 SNAP_COLS = ("qty", "cost_basis_usdc", "mark_price_usdc", "mark_source", "market_value_usdc", "realized_pnl_usdc", "unrealized_pnl_usdc",
              "pending_lots", "pending_disposals")
+def snapshot_count(conn, chain):
+    """(rows of this chain in pnl_snapshot, rows over all chains)."""
+    r = conn.execute("SELECT count(*) FILTER (WHERE asset_id IN (SELECT id FROM asset WHERE chain_id=%s)), count(*) FROM pnl_snapshot", (chain,)).fetchone()
+    conn.rollback(); return r
+
+def engine_table_md5(conn, chain):
+    m = p4.table_md5(conn, chain); conn.rollback(); return m
+
 def upsert_snapshot(conn, chain, as_of, rows):
     """Idempotent upsert keyed by (wallet_group, asset_id, as_of_block, variant); a row whose values are equal is left alone, and
     rows of this chain/as_of/variant that are no longer produced are deleted. -> counts {inserted, updated, unchanged, deleted}."""
@@ -236,10 +261,14 @@ def human_lines(d):
         out.append(f"[{v}] Trading PnL (realized + unrealized): {h['trading_total_usdc']} USDC = realized {h['trading_realized_usdc']} + unrealized {h['trading_unrealized_usdc']}")
     L = d["lines"]
     out.append(f"Income (DAO claim at FMV and other income): {L['income_usdc']} USDC")
-    out.append(f"Tradeless-gas expense: {L['tradeless_gas_expense_usdc']} USDC (all expenses {L['expenses_usdc']} USDC)")
+    bk = L["expenses_by_kind_labels"]
+    out.append(f"Gas with no trade: {bk.get('Gas with no trade', '0')} USDC")
+    out.append(f"Spends: {bk.get('Spends', '0')} USDC")
+    for k in sorted(set(bk) - {"Gas with no trade", "Spends"}): out.append(f"Other expense ({k}): {bk[k]} USDC")
+    out.append(f"All expenses: {L['expenses_usdc']} USDC")
     for v in VARIANTS: out.append(f"[{v}] Net incl. income and expenses: {L['net_incl_income_and_expenses_usdc'][v]} USDC")
     out.append(d["nfts"]["line"])
-    out.append("  " + ", ".join(f"{k}: {x['held']}" for k, x in d["nfts"]["by_category"].items()))
+    out.append("  " + ", ".join(f"{x['label']}: {x['held']}" for x in d["nfts"]["by_category"].values()))
     m = d["moved_out_not_sold"]
     out.append(f"{m['title']}: {m['count']} exits ({m['exits_pending']} pending), basis {m['exit_basis_usdc']} USDC, display value {m['exit_display_mv_usdc']} USDC. {m['note']}")
     out.append(d["disclaimer"])
@@ -256,7 +285,7 @@ def run(conn, chain, as_of, out_dir=None, write_snapshot=True, overrides=()):
     n, sm = snapshot_md5(conn, chain, d["as_of_block"])
     c = d["checks"]
     summary = {"report_md5": d["report_md5"], "as_of_block": d["as_of_block"], "engine_md5": d["engine"]["engine_md5"],
-               "total_residual": d["reconciliation"]["total_residual"], "pnl_snapshot_rows_produced": len(rows), "pnl_snapshot_rows": n,
+               "total_residual": d["reconciliation"]["total_residual"], "expenses_by_kind": c["expenses_by_kind"], "pnl_snapshot_rows_produced": len(rows), "pnl_snapshot_rows": n,
                "pnl_snapshot_md5": sm, "upsert": up, "read_only": c["read_only_transaction"], "zero_price_fields": len(c["zero_price_fields"]),
                "per_asset_sums_ok": {v: c[f"per_asset_sums_equal_totals_{v}"]["ok"] for v in VARIANTS}}
     return d, summary

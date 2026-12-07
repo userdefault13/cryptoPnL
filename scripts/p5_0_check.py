@@ -49,7 +49,16 @@ if exp_engine: gate("engine md5 (in-memory replay) == EXP_ENGINE_MD5", j1["engin
 # the exact residual-0 gate is P4's (p4_test, P4 policy); under the report policy (D3: every NFT excluded) the engine and ledger sides
 # sum in a different order at 50 digits, so the residual is held to SUM_TOL here and printed as is
 gate(f"reconciliation (report policy) acceptance PASS, |residual| <= {R.SUM_TOL}", abs(Decimal(j1["reconciliation"]["total_residual"])) <= R.SUM_TOL
-     and j1["reconciliation"]["acceptance"] == "PASS", j1["reconciliation"]["total_residual"])
+     and j1["reconciliation"]["acceptance"] == "PASS" and j1["checks"].get("report_residual", {}).get("total_residual") == j1["reconciliation"]["total_residual"],
+     j1["reconciliation"]["total_residual"])
+L = j1["lines"]; ek = j1["checks"].get("expenses_by_kind", {})
+ks = sum((Decimal(v) for v in L["expenses_by_kind_usdc"].values()), Decimal(0))
+gate("expenses by kind sum to expenses_usdc", abs(ks - Decimal(L["expenses_usdc"])) <= R.SUM_TOL, L["expenses_by_kind_labels"])
+gate("fee kind ('Gas with no trade') == gas_expense_usdc", abs(Decimal(L["expenses_by_kind_usdc"].get("fee", "0")) - Decimal(L["tradeless_gas_expense_usdc"])) <= R.SUM_TOL,
+     f"fee {L['expenses_by_kind_usdc'].get('fee')} / gas_expense {L['tradeless_gas_expense_usdc']}")
+gate("no other expense kinds", sorted(set(L["expenses_by_kind_usdc"]) - set(R.EXPENSE_KIND_LABELS)) == [], sorted(L["expenses_by_kind_usdc"]))
+gate("policy_overrides records the D3 NFT override", j1.get("policy_overrides") == {"nft_mark": R.ExcludeNft.name}, j1.get("policy_overrides"))
+gate("NFT category labels (Gotchis and portals)", j1["nfts"]["by_category"]["gotchis_and_portals"]["label"] == "Gotchis and portals")
 conn = db.connect(); conn.execute("SET TRANSACTION READ ONLY")
 try:
     q = lambda s, *a: conn.execute(s, a).fetchone()
