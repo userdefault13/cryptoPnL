@@ -3,9 +3,9 @@
 Plan: the architect's revised P5 plan (2026-11-22; D1 UI now, D2 yes, D3 no, D4 later, D5 no), approved by user_default on
 2026-12-07. This branch is **P5.0 only**. Base: main `ac071fd` (PR #10).
 
-**Status: code + unit tests done; the canonical gated run on omarchywin (`cryptopnl_p41_base`, :5442) is BLOCKED on the abra
-unlock** (checked 2026-12-07 1:29 PM and 1:39 PM PT: `abra unlock-status` -> locked). Nothing ran on the ledger PG (5442) yet; no RPC,
-no HyperSync. Unlock (user_default): `ssh -t user_default@omarchywin 'XDG_RUNTIME_DIR=/run/user/$(id -u) ~/.local/bin/abra unlock'`.
+**Status: canonical P5.0 run PASS** (omarchywin, 2026-12-07 2:48 PM PT, after user_default unlocked abra at 2:46 PM PT; code
+`f25b10c`). **EXP_REPORT_MD5 = `ea6ce938b256a4667b0a1ede46c77948`** (report.json at gate block 52911467, generated_at excluded).
+Q5 canonical pnl_snapshot upsert (LAST step) PASS at 2:50 PM PT. No RPC, no HyperSync.
 
 ## What changed
 - `scripts/p4_2_seed_rank_check.py`: verdicts `no change` (exit 0), `change, no ledger impact` (choices differ,
@@ -94,3 +94,49 @@ after; both upserts 0/0/0 (the rehearsal had already written them); reqlog heade
 ## Free TCP ports on omarchywin (ss -ltn, 2026-12-07 1:39 PM PT, read-only)
 Free: 5441, 5443, 8443, 8795, 8796, 8800, 8880. In use nearby: 5439, 5440 (Envio), 5442 (ledger PG), 5444, 8085-8087, 8091, 8790-8794,
 8797-8799, 9901, 9911, 9912. No stopped container claims them.
+
+## Canonical run (omarchywin :5442, 2026-12-07 2:48–2:50 PM PT)
+Command: `EXP_LEDGER_MD5_V2=eaead37d4a6b3e7e678f5b375cc8b6fd EXP_LEDGER_ROWS=1647 EXP_LEDGER_MD5_V2_VALUED=9fb7f563a36e861f1246873abd5e4d7e
+EXP_ENGINE_MD5=a029e30979832d6024ee06824f2af5b9 scripts/with_ledger_pg.sh scripts/p5_0_test.sh 8453 cryptopnl_p41_base cryptopnl_p4_5_0_run`
+Full log: `docs/evidence/p5_0_canon_run.log`. Result: **P5.0 PASS chain 8453 report_md5 ea6ce938b256a4667b0a1ede46c77948 (18 s)**.
+
+| Gate | Result | Evidence |
+|---|---|---|
+| v2 (structural), 1647 rows | `eaead37d4a6b3e7e678f5b375cc8b6fd` OK | p5_0_canon_run.log |
+| v2_valued | `9fb7f563a36e861f1246873abd5e4d7e` OK | p5_0_canon_run.log |
+| engine (rebuild = incremental on the copy) | `a029e30979832d6024ee06824f2af5b9` == EXP_ENGINE_MD5 | p5_0_canon_run.log |
+| P4 reconciliation residual | `total_residual=0` (exactly 0), acceptance PASS | p5_0_canon_run.log |
+| P4 snapshot x2 | byte-identical `073c7309092403d31f6887d2bd2d3e2f` | p5_0_canon_run.log |
+| EXP_REPORT_MD5 | `ea6ce938b256a4667b0a1ede46c77948`, recomputed == stored, run 1 == run 2 | docs/evidence/p5_0_checks_8453.txt, p5_0_report_8453.json |
+| per-asset sums == totals | all and excl_low OK (max diff 3.6E-47) | p5_0_checks_8453.txt |
+| realized == lot_disposal sum | all (394 disposals) and excl_low (380) OK (diff <= 3.4E-47) | p5_0_checks_8453.txt |
+| no 0 price | report.json 0 fields; DB price columns 0 rows | p5_0_checks_8453.txt |
+| read-only transaction | on / on | p5_0_checks_8453.txt |
+| header-only reqlog | 1 header line, 0 request lines | docs/evidence/p5_0_reqlog.txt |
+| idempotent re-run | same report_md5; pnl_snapshot 190 rows identical (md5 `bf06e7311e6590b8cba3ca560f170885`); second upsert 0/0/0 | p5_0_snapshot_rows_8453.txt, p5_0_report_run2_8453.txt |
+| report residual (report policy) | 0 | p5_0_report_8453.json checks.report_residual |
+| expense kinds | Gas with no trade (fee) 6.36538058… == gas_expense_usdc; Spends 0.02164370…; sum = expenses_usdc 6.38702428…; no other kinds | p5_0_checks_8453.txt |
+
+Report at block 52911467: trading PnL all -118.65456707…, excl_low -122.36578917…; income 3375.89908670…; net incl. income and
+expenses all 3250.85749534…, excl_low 3247.14627323…; 318 NFTs held, no market price (forge_items 189, installations 47, parcels 31,
+gotchis_and_portals 23, other_nfts 10, tiles 9, wearables 9); 78 exits (16 pending).
+
+**Seed-rank check on `cryptopnl_p41_base`** (read-only): main `ac071fd` script -> `verdict=CHANGE`, exit 0 (main has no non-zero
+exit). P5.0 script -> `verdict=change, no ledger impact`, exit 0. Both: `choice_changed=1`, `ledger_rows_on_a_changed_choice=0`,
+`fallthrough_points=1`, `seed_misses=1`, `stored_points=692`. Evidence: `docs/evidence/p5_0_seed_rank_check_8453.json`.
+
+**Roles on :5442** (read-only, `\du` and grants via the container's local socket): one role, `cryptopnl` (Superuser, Create role,
+Create DB, Replication, Bypass RLS). No SELECT-only / read-only role exists. Table grants in `cryptopnl_p41_base` are all to
+`cryptopnl`; database ACLs are default. Nothing was created.
+
+**Q5 canonical pnl_snapshot upsert, LAST step** (`docs/evidence/p5_0_canonical_snapshot_8453.txt`):
+- First attempt (2:49 PM PT) stopped at its pre-check: it compared the stored `fifo_run.lots_md5` on `cryptopnl_p41_base`
+  (`7a6a6b3e…`, from before the 2026-11-13 reprice of entry 40626; the base was not rebuilt after it) with EXP_ENGINE_MD5. Nothing was
+  written. Fix `f25b10c`: the engine gate is the report's in-memory replay; the stored hashes are still compared before/after.
+- Second attempt, 2:50 PM PT: **P5.0 CANONICAL SNAPSHOT PASS**. Before: pnl_snapshot 0 rows. Run 1: inserted 190 -> 190 rows
+  (all, excl_low; md5 `0fef83522f21882414c2c7eadc88bc86`). Run 2: inserted 0 / updated 0 / deleted 0; 190 rows, same md5.
+- Before == after: v2 `eaead37d…`, v2_valued `9fb7f563…`, fifo_lot `be396f7a…`, lot_disposal `da188e20…`, stored fifo_run
+  `7a6a6b3e…`. Report engine md5 (in-memory) `a029e309…` == EXP_ENGINE_MD5. report_md5 `ea6ce938…` both runs. Reqlog header-only.
+
+Scratch: `cryptopnl_p4_5_0_run` dropped by p5_0_test.sh; no `*5_0*` database remains on :5442. Worktree `~/dev/cryptoPnL-main-seed`
+(detached at main `ac071fd`, for the seed-rank comparison) left on omarchywin.
