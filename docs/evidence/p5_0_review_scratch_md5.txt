@@ -1,0 +1,37 @@
+P5.0 review (architect, PR #11 at 7f2bf72): report md5 confirmation on a scratch COPY of cryptopnl_p41_base, omarchywin :5442.
+Code 01b1990. Copy cryptopnl_p4_5_0_scratch = createdb -T cryptopnl_p41_base (read of the source only; no write to cryptopnl_p41_base).
+2026-12-07 ~3:05 PM PT.
+
+command: CRYPTOPNL_DSN=dbname=cryptopnl_p4_5_0_scratch python -m cryptopnl report --chain 8453 --as-of 52911467 --no-snapshot-upsert \
+         --expect-engine-md5 a029e30979832d6024ee06824f2af5b9 --out logs/p5r/out
+rc=0
+cryptoPnL report for user_default: chain 8453, block 52911467 (2026-10-21T19:51:21Z UTC)
+[all] Trading PnL (realized + unrealized): -118.65456707261498970446221669615398711851996825336 USDC = realized -117.37205741281516665015670034965490755157795511267 + unrealized -1.2825096597998230543055163464990795669420131406916
+[excl_low] Trading PnL (realized + unrealized): -122.36578917571214951758441262250663076594928695642 USDC = realized -116.63179458999705470506683802217567045523753633738 + unrealized -5.7339945857150948125175746003309603107117506190369
+Income (DAO claim at FMV and other income): 3375.8990867003199166568404362584787794214950628322 USDC
+Gas with no trade: 6.3653805801485305559789398353131158809668911040664 USDC
+Spends: 0.021643705496665558904157967818050472666601585428234 USDC
+All expenses: 6.3870242856451961148830978031311663536334926894946 USDC
+[all] Net incl. income and expenses: 3250.8574953420597308374951217591936259493416018893 USDC
+[excl_low] Net incl. income and expenses: 3247.1462732389625710243729258328409823019122831863 USDC
+318 NFTs held have no market price at block 52911467 and are left out of unrealized PnL (not valued at 0 or at cost).
+  Gotchis and portals: 23, Wearables: 9, Parcels: 31, Installations: 47, Tiles: 9, Forge items: 189, Other NFTs: 10
+Moved out, not sold: 78 exits (16 pending), basis 3389.8030145162245348850180489671662614418083394025 USDC, display value 3147.4960257622766683857452787744575260207260788438 USDC. Shown for reference only; not in realized or unrealized PnL.
+Not financial or tax advice. Values use on-chain prices at each block; items without a price are excluded and counted, never set to 0. FIFO cost basis.
+{"as_of_block": 52911467, "engine_md5": "a029e30979832d6024ee06824f2af5b9", "per_asset_sums_ok": {"all": true, "excl_low": true}, "pnl_snapshot_md5": "0fef83522f21882414c2c7eadc88bc86", "pnl_snapshot_rows": 190, "pnl_snapshot_rows_produced": 190, "read_only": {"transaction_read_only_at_end": "on", "transaction_read_only_at_start": "on"}, "report_md5": "ea6ce938b256a4667b0a1ede46c77948", "total_residual": "0", "upsert": null, "zero_price_fields": 0}
+WARNING: stored fifo_run engine md5 7a6a6b3ed4bd60ca44bbd6b49ac7c695 differs from the replay a029e30979832d6024ee06824f2af5b9: the stored P4 tables are stale (not rebuilt); the report uses the replay
+
+engine gate, wrong expectation (nothing written):
+report: replay engine md5 a029e30979832d6024ee06824f2af5b9 != EXP_ENGINE_MD5 00000000000000000000000000000000 (chain 8453, block 52911467); nothing written
+rc=1; no --out dir created
+
+P4 snapshot guard on the scratch copy:
+p4 snapshot refused: stored fifo_run engine md5 7a6a6b3ed4bd60ca44bbd6b49ac7c695 differs from the replay a029e30979832d6024ee06824f2af5b9; pnl_snapshot holds 190 rows for chain 8453 at block 52911467. Pass --replace-existing-snapshot to override (P5.0 guard).
+rc=1; pnl_snapshot on the copy 190 rows before and after
+
+cryptopnl_p41_base pnl_snapshot: 190 rows (read-only count, unchanged). Scratch copy cryptopnl_p4_5_0_scratch dropped by exact name.
+
+report.json engine_state: {"replay_engine_md5": "a029e30979832d6024ee06824f2af5b9", "stored_differs_from_replay": true, "stored_engine_md5": "7a6a6b3ed4bd60ca44bbd6b49ac7c695", "warning": "stored fifo_run engine md5 7a6a6b3ed4bd60ca44bbd6b49ac7c695 differs from the replay a029e30979832d6024ee06824f2af5b9: the stored P4 tables are stale (not rebuilt); the report uses the replay"}
+report_md5 stored ea6ce938b256a4667b0a1ede46c77948; recomputed ea6ce938b256a4667b0a1ede46c77948
+recomputed without engine_state ea6ce938b256a4667b0a1ede46c77948
+EXP_REPORT_MD5 ea6ce938b256a4667b0a1ede46c77948 unchanged: engine_state is in HASH_EXCLUDED.

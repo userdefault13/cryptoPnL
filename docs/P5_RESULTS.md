@@ -142,3 +142,24 @@ Create DB, Replication, Bypass RLS). No SELECT-only / read-only role exists. Tab
 
 Scratch: `cryptopnl_p4_5_0_run` dropped by p5_0_test.sh; no `*5_0*` database remains on :5442. Worktree `~/dev/cryptoPnL-main-seed`
 (detached at main `ac071fd`, for the seed-rank comparison) left on omarchywin.
+
+## Architect review of PR #11 at 7f2bf72 (2026-12-07): changes
+1. **Engine gate in `report.py`**: `report.run` compares the replay engine md5 with EXP_ENGINE_MD5 before the first write
+   (report.json and pnl_snapshot). Default baseline for the gated chain and block (8453, 52911467): `a029e30979832d6024ee06824f2af5b9`;
+   `--expect-engine-md5` overrides it, and both gate scripts pass their `EXP_ENGINE_MD5`. On mismatch: `EngineMismatch`, exit 1,
+   "nothing written". Tests: `EngineGateAndState`, `ReportEngineGateDb`.
+2. **`engine_state` in report.json**: `replay_engine_md5`, `stored_engine_md5` (last fifo_run.lots_md5), `stored_differs_from_replay`,
+   `warning` (text when they differ; also printed to stderr). **Outside the hash**: `engine_state` is in `HASH_EXCLUDED` with
+   generated_at and report_md5, because the stored fifo_run on p41_base is stale (pre-reprice) and a later rebuild of those tables
+   would otherwise change EXP_REPORT_MD5 without any change in the report itself. Test: changing stored_engine_md5 leaves report_md5 equal.
+3. **P4 `snapshot` guard**: `python -m cryptopnl.p4 snapshot` refuses (exit 1) when the stored fifo_run engine md5 differs from the
+   replay of the ledger, or when pnl_snapshot already holds rows for the chain and as_of block. `--replace-existing-snapshot` is the
+   explicit override (prints WARNING). Test: `P4SnapshotGuard`. Consequence: `scripts/p4_test.sh` step 6 runs `p4 snapshot` twice on
+   its copy, and the second run now refuses because rows exist. The P4 gate script was not changed (out of this review's scope).
+Nice to have: the two stale lines in this file are fixed; `EXP_REPORT_MD5` is required in `p5_0_test.sh` and `p5_0_canonical_snapshot.sh`.
+
+Scratch confirmation (omarchywin :5442, copy `cryptopnl_p4_5_0_scratch` of p41_base, code 01b1990; `docs/evidence/p5_0_review_scratch_md5.txt`):
+report with `--no-snapshot-upsert`: report_md5 `ea6ce938b256a4667b0a1ede46c77948` = EXP_REPORT_MD5; engine_state shows stored
+`7a6a6b3e…` vs replay `a029e309…` with the warning. Wrong `--expect-engine-md5`: refused, nothing written. `p4 snapshot` on the copy:
+refused on both reasons, 190 rows before and after. p41_base pnl_snapshot 190 rows (read-only count). Copy dropped by exact name.
+Unit suite, MBP scratch DB: 355 tests OK (11 skipped).
