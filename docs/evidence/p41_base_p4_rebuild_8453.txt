@@ -1,0 +1,117 @@
+== p41_base P4 rebuild (architect steps 1-5, approved by user_default 3:38 PM PT 2026-12-07), code: main 232586f, omarchywin :5442
+note: fifo_run history is kept (rows 1-2 predate); write_state appends row 3.
+== step 1: dump
+-rw-r--r-- 1 user_default user_default 5077581 2026-12-07 15:41:59.142430287 -0800 /home/user_default/backups/cryptopnl_p41_base_20261207_154158.dump
+sha256=0c5d5b1715b8d0006d2ecba6db68db991c717aa97dd2e5f4580af4ae820909cf
+pg_restore -l: readable, 163 TOC lines, 26 TABLE DATA entries
+== step 1: before, p41_base
+fifo_run rows=2 last_id=2 stored_engine_md5(last fifo_run.lots_md5)=7a6a6b3ed4bd60ca44bbd6b49ac7c695
+fifo_lot_md5=be396f7af8e9311100195ef90d537e7f
+lot_disposal_md5=da188e201aa1a33e72ec3070ca85cb1e
+pnl_snapshot rows=190 md5=0fef83522f21882414c2c7eadc88bc86
+ledger_rows=1647
+ledger_md5_v2=eaead37d4a6b3e7e678f5b375cc8b6fd
+ledger_md5_v2_valued=9fb7f563a36e861f1246873abd5e4d7e
+-- per-table rows/md5 + sequences (all public tables)
+asset|rows=393|md5=427e91fec6485566f13120cff7ceaf11
+block|rows=29262|md5=5a02135a7f07f4a0aa56d38f78ad4172
+craft_recipe_cost|rows=0|md5=d41d8cd98f00b204e9800998ecf8427e
+craft_type_cost|rows=0|md5=d41d8cd98f00b204e9800998ecf8427e
+fifo_cost_bucket|rows=0|md5=d41d8cd98f00b204e9800998ecf8427e
+fifo_lot|rows=356|md5=0784d372304de6c8081e1545de79ad34
+fifo_run|rows=2|md5=6b6e373e005f108edd42bf2e83ea23f2
+gotchi_escrow|rows=24|md5=f394474f83864464aaad9edf6d2d2e6f
+gotchi_lending|rows=1|md5=cbe9b191d6f2ff5dd4994d3e09b1f574
+ledger_entry|rows=1647|md5=def5f9f4a713eea3a6f2460d3b1ffd28
+lot_disposal|rows=770|md5=3905530834cad6665fe1998f09dc7eed
+manual_basis|rows=0|md5=d41d8cd98f00b204e9800998ecf8427e
+p3_mark|rows=7|md5=453902f8dfcbbc3f5b26cfc5ed1f3be5
+parent_scan|rows=24|md5=1dacbebf3935e9d2383ced35aa32b935
+pnl_snapshot|rows=190|md5=0a76e77e155d756242d00ce8a8016415
+pool_swap|rows=2403|md5=8f554f3a36f7b13864efc7531c7aa909
+pool_swap_scan|rows=5|md5=ff10f3c3d92479bd71485cc2ccd5fc5b
+price_point|rows=692|md5=f2ba689293815f86f86bc2f664b1fca8
+price_run|rows=5|md5=1082033982eab7cedeefcab786c288ee
+raw_event|rows=34232|md5=3e0d23602cfc791e0691cfeb92ca8b82
+review_queue|rows=10|md5=cbf036ebb9fbf37df09cbb59b5865573
+schema_migrations|rows=14|md5=48ecbe6184016a11bda769f7442b670e
+sync_cursor|rows=3|md5=7fcb6e2d39b0e46246af31b2b2a31c4a
+sync_cursor_global|rows=1|md5=7197c700a44c4b603d08a84818210b16
+tx_position|rows=159|md5=8bee72627802205a3b59bc3331bfc0e3
+wallet|rows=1|md5=0f35c8733f1a6bf23f2e80ad75be192e
+sequence asset_id_seq|last_value=12089|is_called=true
+sequence fifo_lot_id_seq|last_value=2170|is_called=true
+sequence fifo_run_id_seq|last_value=2|is_called=true
+sequence ledger_entry_id_seq|last_value=41162|is_called=true
+sequence lot_disposal_id_seq|last_value=1|is_called=false
+sequence manual_basis_id_seq|last_value=1|is_called=false
+sequence price_point_id_seq|last_value=4274|is_called=true
+sequence price_run_id_seq|last_value=5|is_called=true
+sequence wallet_id_seq|last_value=38|is_called=true
+== step 2: scratch copy cryptopnl_p4_5_0_rb (createdb -T cryptopnl_p41_base)
+scratch copy == p41_base before rebuild (all 26 tables + sequences)
+p4 rebuild scratch: {'engine_md5': 'a029e30979832d6024ee06824f2af5b9', 'fifo_lot_md5': 'be396f7af8e9311100195ef90d537e7f', 'lot_disposal_md5': 'd680e028de8dab1fb70b6a3cb9b47123', 'lots': 356, 'disposals': 770, 'fifo_run': 3}
+fifo_run rows=3 last_id=3 stored_engine_md5(last fifo_run.lots_md5)=a029e30979832d6024ee06824f2af5b9
+fifo_lot_md5=be396f7af8e9311100195ef90d537e7f
+lot_disposal_md5=d680e028de8dab1fb70b6a3cb9b47123
+pnl_snapshot rows=190 md5=0fef83522f21882414c2c7eadc88bc86
+-- scratch tables before vs after rebuild
+7c7
+< fifo_run|rows=2|md5=6b6e373e005f108edd42bf2e83ea23f2
+---
+> fifo_run|rows=3|md5=c75f519ccb038da6364a9e87ab749231
+11c11
+< lot_disposal|rows=770|md5=3905530834cad6665fe1998f09dc7eed
+---
+> lot_disposal|rows=770|md5=33f8adb1a619ed2bce4afbf741af2c9b
+29c29
+< sequence fifo_run_id_seq|last_value=2|is_called=true
+---
+> sequence fifo_run_id_seq|last_value=3|is_called=true
+== step 3: p4 rebuild on canonical cryptopnl_p41_base (write_state)
+p4 rebuild canonical: {'engine_md5': 'a029e30979832d6024ee06824f2af5b9', 'fifo_lot_md5': 'be396f7af8e9311100195ef90d537e7f', 'lot_disposal_md5': 'd680e028de8dab1fb70b6a3cb9b47123', 'lots': 356, 'disposals': 770, 'fifo_run': 3}
+fifo_run rows=3 last_id=3 stored_engine_md5(last fifo_run.lots_md5)=a029e30979832d6024ee06824f2af5b9
+fifo_lot_md5=be396f7af8e9311100195ef90d537e7f
+lot_disposal_md5=d680e028de8dab1fb70b6a3cb9b47123
+pnl_snapshot rows=190 md5=0fef83522f21882414c2c7eadc88bc86
+-- p41_base tables before (step 1) vs after rebuild
+7c7
+< fifo_run|rows=2|md5=6b6e373e005f108edd42bf2e83ea23f2
+---
+> fifo_run|rows=3|md5=14f2b673d0a8561724f3dd87e6996111
+11c11
+< lot_disposal|rows=770|md5=3905530834cad6665fe1998f09dc7eed
+---
+> lot_disposal|rows=770|md5=33f8adb1a619ed2bce4afbf741af2c9b
+29c29
+< sequence fifo_run_id_seq|last_value=2|is_called=true
+---
+> sequence fifo_run_id_seq|last_value=3|is_called=true
+== step 4: scratch after vs p41_base after
+7c7
+< fifo_run|rows=3|md5=c75f519ccb038da6364a9e87ab749231
+---
+> fifo_run|rows=3|md5=14f2b673d0a8561724f3dd87e6996111
+-- fifo_run rows, scratch | canonical (id lots_md5 lots disposals policy_eq_id3 state_md5 last_key_md5)
+cryptopnl_p4_5_0_rb 1 80de05e2dd5b5a7842a118e55ae21c9c 356 770 true 63e3aca20b263b317a3e6cf9aff3e630 2d5c2e38599af9d049266a492ed8b609
+cryptopnl_p4_5_0_rb 2 7a6a6b3ed4bd60ca44bbd6b49ac7c695 356 770 true 92bcc8f8cd4a2e631131608e4dcb24e1 2d5c2e38599af9d049266a492ed8b609
+cryptopnl_p4_5_0_rb 3 a029e30979832d6024ee06824f2af5b9 356 770 true 92bcc8f8cd4a2e631131608e4dcb24e1 2d5c2e38599af9d049266a492ed8b609
+cryptopnl_p41_base 1 80de05e2dd5b5a7842a118e55ae21c9c 356 770 true 63e3aca20b263b317a3e6cf9aff3e630 2d5c2e38599af9d049266a492ed8b609
+cryptopnl_p41_base 2 7a6a6b3ed4bd60ca44bbd6b49ac7c695 356 770 true 92bcc8f8cd4a2e631131608e4dcb24e1 2d5c2e38599af9d049266a492ed8b609
+cryptopnl_p41_base 3 a029e30979832d6024ee06824f2af5b9 356 770 true 92bcc8f8cd4a2e631131608e4dcb24e1 2d5c2e38599af9d049266a492ed8b609
+cryptopnl_p4_5_0_rb id=3 started=2026-12-07 23:42:41.9731+00 finished=2026-12-07 23:42:41.9731+00
+cryptopnl_p41_base id=3 started=2026-12-07 23:42:57.867967+00 finished=2026-12-07 23:42:57.867967+00
+-- ledger after
+ledger_rows=1647
+ledger_md5_v2=eaead37d4a6b3e7e678f5b375cc8b6fd
+ledger_md5_v2_valued=9fb7f563a36e861f1246873abd5e4d7e
+== step 5: idempotency, no writes (report --no-snapshot-upsert)
+{"as_of_block": 52911467, "engine_md5": "a029e30979832d6024ee06824f2af5b9", "per_asset_sums_ok": {"all": true, "excl_low": true}, "pnl_snapshot_md5": "0fef83522f21882414c2c7eadc88bc86", "pnl_snapshot_rows": 190, "pnl_snapshot_rows_produced": 190, "read_only": {"transaction_read_only_at_end": "on", "transaction_read_only_at_start": "on"}, "report_md5": "ea6ce938b256a4667b0a1ede46c77948", "total_residual": "0", "upsert": null, "zero_price_fields": 0}
+no warning on stderr
+report.json engine_state: {'replay_engine_md5': 'a029e30979832d6024ee06824f2af5b9', 'stored_differs_from_replay': False, 'stored_engine_md5': 'a029e30979832d6024ee06824f2af5b9', 'warning': None}
+-- read-only prediction of the upsert, using upsert_snapshot own IS DISTINCT FROM predicate evaluated by PG (VALUES CTE, SELECT only)
+{"computed_rows": 190, "engine_state": {"replay_engine_md5": "a029e30979832d6024ee06824f2af5b9", "stored_differs_from_replay": false, "stored_engine_md5": "a029e30979832d6024ee06824f2af5b9", "warning": null}, "pnl_snapshot_rows_public": 190, "predicted_upsert": {"deleted": 0, "inserted": 0, "updated": 0}, "report_md5": "ea6ce938b256a4667b0a1ede46c77948", "transaction_read_only": "on"}
+p41_base unchanged by step 5 (all tables + sequences)
+-- reqlog
+# NET_REQLOG: p41_base P4 rebuild (scratch copy + canonical), 2026-12-07. No request lines means 0 RPC and 0 HyperSync.
+reqlog request lines: 0
