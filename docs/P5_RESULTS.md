@@ -67,7 +67,8 @@ the 2026-11-13 reprice of entry 40626, P4_RESULTS §13c). No P5.0 gate or script
    (gas with no trade leg) and `spend` (DESIGN §9 r9) set `expense`; `expenses_usdc` sums every disposal's expense and
    `gas_expense_usdc` sums kind `fee`. On the MBP's local P4.1 DB (non-canonical, 1639 rows, no spend rows): 'Gas with no trade'
    6.2287…, 'Spends' 0, all expenses 6.2287…. The committed canonical P4 evidence has expenses_usdc 6.3870… and gas_expense_usdc
-   6.3653…, a difference of 0.0216… that is presumably the spend kind; the canonical split is not verified until the canonical run.
+   6.3653…. The canonical P5.0 run (2:48 PM PT) confirmed the split by kind: 'Gas with no trade' (fee) 6.36538058… = gas_expense_usdc,
+   'Spends' 0.02164370…, sum = expenses_usdc 6.38702428… (`docs/evidence/p5_0_checks_8453.txt`).
 
 ## Q5 (user_default, via the CoS, 2026-12-07): canonical pnl_snapshot upsert, LAST step
 `scripts/p5_0_canonical_snapshot.sh <chain> cryptopnl_p41_base <gate block>`: after all canonical P5.0 gates pass (it refuses unless
@@ -76,7 +77,8 @@ records the before state (v2, v2_valued, rows, fifo_lot / lot_disposal table md5
 md5), runs `cryptopnl report` twice on the canonical DB (idempotent upsert, both variants; writes only pnl_snapshot, the reads are
 in a READ ONLY transaction), records the counts after each run, re-checks the hashes (must be identical to before), checks
 report_md5 equal across runs (= EXP_REPORT_MD5 if set), and requires the second upsert to be inserted 0 / updated 0 / deleted 0.
-Evidence: `docs/evidence/p5_0_canonical_snapshot_<chain>.txt`. **Not run on the canonical DB** (waits for the CoS unlock ping).
+Evidence: `docs/evidence/p5_0_canonical_snapshot_<chain>.txt`. **Run on the canonical DB `cryptopnl_p41_base` on 2026-12-07, 2:50 PM PT:
+P5.0 CANONICAL SNAPSHOT PASS** (see 'Canonical run' below).
 Dry run on the MBP scratch copy `cryptopnl_p4_5_0_mbp` (non-canonical): PASS; hashes unchanged; pnl_snapshot 192 rows before and
 after; both upserts 0/0/0 (the rehearsal had already written them); reqlog header-only.
 
