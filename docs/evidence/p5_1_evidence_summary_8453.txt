@@ -52,5 +52,5 @@ pnl_snapshot on the copy before report runs: 190|d6831484d717297034323e300833bc0
 pnl_snapshot on the copy after report runs:  190|d6831484d717297034323e300833bc08
 pnl_snapshot unchanged: True
 note: the snapshot values above are the scratch COPY's. p4_test step 6 rewrote the copy's pnl_snapshot (P4 writer; on the canonical copy 190|d6831484d717297034323e300833bc08 vs p41_base 190|0fef83522f21882414c2c7eadc88bc86). That copy snapshot (d6831484) is never checked against anything: the before/after comparison only shows that the --no-snapshot-upsert report runs did not change it.
-p5_0_check: P5.0 CHECKS FAIL: per-asset sums == totals [excl_low] (tol 1E-30) (63 OK, 1 FAIL)
+p5_0_check: P5.0 CHECKS PASS (64 OK, 0 FAIL)
 p5_1_check: P5.1 CHECKS FAIL: report.json report_md5 == EXP_REPORT_MD5 (both runs); assets.csv md5 == expected (both runs); report.md md5 == expected (both runs) (64 OK, 3 FAIL)

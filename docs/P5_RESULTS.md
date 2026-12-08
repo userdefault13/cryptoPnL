@@ -299,3 +299,44 @@ Failures:
    and the script exited 1 at the end listing 3 failed checks.
 
 EXP_REPORT_MD5 is **not** updated (not everything else passed).
+
+## P5.1 canonical re-run at bcaebda (omarchywin :5442, 2026-12-07 9:56 PM PT): PASS apart from the three expected md5 mismatches
+
+Fixes since a41d6b1: p5_0_check per-asset sums now use counted rows only (excluded unmarked and low_confidence rows left out, via
+`report_csv_checks.per_asset_sum_diffs`); p5_1_test.sh's dirty-docs/evidence check compares a snapshot (git status + content md5s) taken just
+before p4_test with one after it.
+Step 0: `abra unlock-status` = `unlock: abra-agent holds the key` (unlocked). Scratch copy `cryptopnl_p4_5_1_rerun2` of `cryptopnl_p41_base`
+(read only), via `scripts/with_ledger_pg.sh`. Full log: `docs/evidence/p5_1_canon_rerun2_8453.log`.
+
+| # | item | value |
+|---|---|---|
+| 1 | engine / ledger v2 / rows / v2_valued / P4 residual | a029e30979832d6024ee06824f2af5b9 (stored = replay = rebuild) / eaead37d4a6b3e7e678f5b375cc8b6fd / 1647 / 9fb7f563a36e861f1246873abd5e4d7e / 0 |
+| 2 | report_md5 | old EXP ea6ce938…; new f14fb636d260bc849959a28a99badda5, run 1 = run 2 |
+| 3 | split residuals by reason | all within SUM_TOL (largest 1E-48); [excl_low] unmarked 0, low_confidence 4; [all] 0 / 0 |
+| 4 | counts | trade-price rows 203 = 42 lots + 161 disposals; NFT exclusions 88 per variant; excl_low low_confidence 4 (28 KEK, 39 FUD, 96 FOMO, 97 ALPHA; basis 12.330085…); pending exits 16 of 78 |
+| 5 | seed_rank | `change, no ledger impact`, exit 0 |
+| 6 | p41_base pnl_snapshot | before and after 190 rows 0fef83522f21882414c2c7eadc88bc86 |
+| 7 | checks | `p5_0_check: P5.0 CHECKS PASS (64 OK, 0 FAIL)`; p5_1_check FAIL only on the three expected md5s (64 OK, 3 FAIL) |
+| 8 | dirty docs/evidence check | `docs/evidence unchanged by p4_test (snapshot before == after)`; no p4_* evidence file changed |
+
+File md5s, stable over the 2 runs: assets.csv 98d03c4ba22637763cac22a009a50379, report.md 2cfec3c74d6479c0918f459ff51b5ab4,
+rows.csv 756796af6045723612e56c407298f898 (unchanged).
+
+### New P5.1 expected md5s (proposed baseline)
+
+| expected value | old | new |
+|---|---|---|
+| EXP_REPORT_MD5 | ea6ce938b256a4667b0a1ede46c77948 | f14fb636d260bc849959a28a99badda5 |
+| EXP_ASSETS_CSV_MD5 | 938e3201c4a146a08e7f557489d5619b | 98d03c4ba22637763cac22a009a50379 |
+| EXP_REPORT_MD_MD5 | d6ee235b431b19ea8d7813a992725124 | 2cfec3c74d6479c0918f459ff51b5ab4 |
+| EXP_ROWS_CSV_MD5 | 756796af6045723612e56c407298f898 | unchanged |
+
+Reason: the ruling on PR #13 at 2cd2daf changed the rendering. In [excl_low] the 4 low-confidence fungibles (28 KEK, 39 FUD, 96 FOMO, 97 ALPHA)
+now carry null market_value, unrealized and mark_price with status `excluded: low_confidence (dex_reserves_thin)` and a filled mark_source, and
+the totals carry the `excluded_open_basis_usdc` breakdown by reason (unmarked, low_confidence) with one line per reason in the md totals and the
+csv footer. rows.csv is not affected.
+
+**These values become the baseline only when user_default approves the merge of PR #13.**
+
+p5_1_check re-run on the same two runs with the new values: **P5.1 CHECKS PASS** (67 OK, exit 0),
+`docs/evidence/p5_1_checks_new_exp_8453.txt`.

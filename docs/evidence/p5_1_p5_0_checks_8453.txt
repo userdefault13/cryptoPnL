@@ -3,7 +3,7 @@ OK   idempotent: report_md5 run 1 == run 2: f14fb636d260bc849959a28a99badda5 / f
 OK   report.json equal except generated_at
 INFO EXP_REPORT_MD5 not set: record f14fb636d260bc849959a28a99badda5
 OK   per-asset sums == totals [all] (tol 1E-30): {'realized_usdc': '3.55801E-47', 'unrealized_usdc': '6E-50', 'market_value_usdc': '1.6E-48', 'open_basis_usdc': '7E-49'}
-FAIL per-asset sums == totals [excl_low] (tol 1E-30): {'realized_usdc': '1.940E-47', 'unrealized_usdc': '0E-49', 'market_value_usdc': '5E-49', 'open_basis_usdc': '1.23300848424293321243537401341986920346754452407797E+1'}
+OK   per-asset sums == totals [excl_low] (tol 1E-30): {'realized_usdc': '1.940E-47', 'unrealized_usdc': '0E-49', 'market_value_usdc': '5E-49', 'open_basis_usdc': '0E-48'}
 OK   split residual [all] report.json assets counted rows cost_basis - totals.all.open_basis_usdc (tol 1E-30): 7E-49
 OK   headline = realized + unrealized [excl_low]
 OK   net incl. income and expenses = total + income - expenses [excl_low]
@@ -63,4 +63,4 @@ OK   realized == lot_disposal sum [excl_low] (tol 1E-30): db -116.63179458999705
 OK   no 0 (or negative) price in the DB price columns: {'ledger_entry': 0, 'price_point': 0, 'p3_mark': 0, 'pnl_snapshot': 0}
 OK   pnl_snapshot holds both variants at as_of
 OK   header-only reqlog (0 RPC, 0 HyperSync): 1 line(s), 0 request line(s)
-P5.0 CHECKS FAIL: per-asset sums == totals [excl_low] (tol 1E-30)
+P5.0 CHECKS PASS
