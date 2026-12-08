@@ -17,11 +17,12 @@ printf '# NET_REQLOG: P5.0 gated run (p4_test + report x2); %s %s -> %s (%s). No
 export NET_REQLOG="$PWD/$RL"
 j() { $PY -c "import json,sys; d=json.load(open(sys.argv[1])); print(eval(sys.argv[2], {'d': d}))" "$@"; }
 echo "== 1 P4 gates (scripts/p4_test.sh $C $SRC $DST)"
+P4E=${P4_EVIDENCE_DIR:-$(mktemp -d "${TMPDIR:-/tmp}/p5_0_p4_evidence.XXXXXX")}; export P4_EVIDENCE_DIR="$P4E"   # p4_test outputs, never docs/evidence
 rc=0; scripts/p4_test.sh "$C" "$SRC" "$DST" || rc=$?
 [ "$rc" = 0 ] || fail "p4_test rc $rc"
-m=$(j "$E/p4_rebuild_$C.json" "d['engine_md5']"); [ "$m" = "$EXP_ENGINE" ] || fail "engine md5 $m != EXP_ENGINE_MD5 $EXP_ENGINE"
-r=$(j "$E/p4_reconcile_$C.json" "d['reconciliation']['total']['residual']"); [ "$r" = 0 ] || fail "residual $r"
-B=${GATE_BLOCK:-$(j "$E/p4_reconcile_$C.json" "d['as_of_block']")}
+m=$(j "$P4E/p4_rebuild_$C.json" "d['engine_md5']"); [ "$m" = "$EXP_ENGINE" ] || fail "engine md5 $m != EXP_ENGINE_MD5 $EXP_ENGINE"
+r=$(j "$P4E/p4_reconcile_$C.json" "d['reconciliation']['total']['residual']"); [ "$r" = 0 ] || fail "residual $r"
+B=${GATE_BLOCK:-$(j "$P4E/p4_reconcile_$C.json" "d['as_of_block']")}
 echo "engine md5 $m == EXP_ENGINE_MD5; residual $r; gate block $B"
 echo "== 2 report x2 at block $B on $DST"
 for n in 1 2; do

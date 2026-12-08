@@ -52,9 +52,17 @@ for v in R.VARIANTS:
 print(f"NFT line: {d1['nfts']['line']}")
 for v in R.VARIANTS:
     t = d1["totals"][v]
-    print(f"unmarked assets [{v}]: unmarked_count {t['unmarked_count']}, unmarked_open_basis_usdc {t['unmarked_open_basis_usdc']}")
-    for x in t["unmarked_assets"]:
-        print(f"  asset {x['asset_id']} {x['symbol']}: cost_basis_usdc {x['cost_basis_usdc']} ({x['status']})")
+    for reason in R.EXCL_REASONS:   # ruling on PR #13 at 2cd2daf, item 3
+        x = t["excluded_open_basis_usdc"][reason]
+        names = ", ".join(f"{y['asset_id']} {y['symbol']}" for y in x["assets"]) or "none"
+        print(f"excluded open basis [{v}] {reason}: basis_usdc {x['basis_usdc']}, count {x['count']}, assets: {names}")
+    rows_by_id = {str(a["asset_id"]): a for a in d1["assets"][v]}
+    for reason in R.EXCL_REASONS:
+        x = t["excluded_open_basis_usdc"][reason]
+        for y in x["assets"]:
+            a = rows_by_id[str(y["asset_id"])]
+            print(f"  [{v}] {reason} asset {y['asset_id']} {y['symbol']}: cost_basis {a['cost_basis']}, market_value {a['market_value']}, "
+                  f"unrealized {a['unrealized']}, mark_price {a['mark_price']}, mark_source {a['mark_source']}, status {a['status']}")
 pe = [x for x in d1["disposals"] if x["kind"] == "exit" and x["lot_status"] == "pending"]
 lots = {l["lot_id"]: l for l in d1["lots"]}
 print(f"pending exits: {len(pe)} of {sum(1 for x in d1['disposals'] if x['kind'] == 'exit')} exits; lot_id cites a pending lot on "
@@ -67,6 +75,9 @@ print(f"seed_rank: verdict '{sv}', exit code {seed_rc}")
 print(f"pnl_snapshot on the copy before report runs: {snap_before}")
 print(f"pnl_snapshot on the copy after report runs:  {snap_after}")
 print(f"pnl_snapshot unchanged: {snap_before == snap_after}")
+print("note: the snapshot values above are the scratch COPY's. p4_test step 6 rewrote the copy's pnl_snapshot (P4 writer; on the canonical "
+      "copy 190|d6831484d717297034323e300833bc08 vs p41_base 190|0fef83522f21882414c2c7eadc88bc86). That copy snapshot (d6831484) is never "
+      "checked against anything: the before/after comparison only shows that the --no-snapshot-upsert report runs did not change it.")
 for name, p in (("p5_0_check", p50_txt), ("p5_1_check", p51_txt)):
     lines = open(p, encoding="utf-8").read().splitlines()
     res = [l for l in lines if " CHECKS PASS" in l or " CHECKS FAIL" in l]
