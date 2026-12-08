@@ -63,6 +63,71 @@ class PurePages(unittest.TestCase):
         asset_row = next(line for line in body.split("<tr>") if 'id="asset-28"' in line)
         self.assertNotIn('<td>0</td>', asset_row)
 
+    def test_asset_groups_keep_report_order_exact_sort_values_and_sources(self):
+        for group in ("tokens", "nfts", "other"):
+            rows = [a for a in report_files.assets_from_report(REPORT) if a["group"] == group]
+            if not rows:
+                continue
+            status, body = self.page("/assets", "variant=all&group=" + group)
+            self.assertEqual(status, 200)
+            groups = re.findall(r'<tbody class="asset"[^>]*><tr>(.*?)</tr>', body, re.S)
+            self.assertEqual(len(groups), len(rows))
+            main_rows = [a for a in rows if not report.excluded_reason(a.get("all_value_status"))]
+            positions = [body.index('id="asset-{}"'.format(a["asset_id"])) for a in main_rows]
+            self.assertEqual(positions, sorted(positions))
+            main_table = body[body.index('<table class="sortable">'):body.index('</table>')]
+            self.assertEqual(main_table.count('aria-sort="none"><button'), 8)
+            for a in main_rows:
+                for field in ("all_market_value", "all_unrealized", "all_realized", "all_cost_basis"):
+                    raw = a.get(field)
+                    if raw is not None:
+                        self.assertIn('title="exact: {}"'.format(raw), body)
+                self.assertIn('data-sort="{}"'.format(a.get("all_market_value") or ""), body)
+                self.assertIn('<tr class="detail">', body)
+            for lot in REPORT["lots"]:
+                if str(lot["asset_id"]) in {str(a["asset_id"]) for a in rows}:
+                    self.assertIn('href="https://basescan.org/tx/{}"'.format(lot["tx_hash"]), body)
+            self.assertIn('role="tablist"', body)
+            self.assertIn('aria-label="Filter assets"', body)
+
+    def test_sort_filter_script_is_static_and_nojs_markup_is_visible(self):
+        for path, query in (("/assets", ""), ("/lots", ""), ("/sources", "")):
+            _, body = self.page(path, query)
+            scripts = re.findall(r"<script\b[^>]*>(.*?)</script>", body, re.I | re.S)
+            self.assertEqual(len(scripts), 1)
+            self.assertIn("addEventListener", scripts[0])
+            self.assertIn("aria-sort", scripts[0])
+            for banned in ("fetch(", "XMLHttpRequest", "WebSocket", "eval(", "innerHTML", "document.write", "http://", "https://"):
+                self.assertNotIn(banned, scripts[0])
+            self.assertNotRegex(body, r"(?i)\shidden(?:=|\s|>)")
+            self.assertIn(".js .asset-panel[hidden]{display:none}", body)
+
+    def test_assets_lots_sources_have_no_empty_cells(self):
+        for d in (REPORT,):
+            for path, query in (("/assets", ""), ("/lots", ""), ("/sources", "")):
+                _, body = self.page(path, query, d=d)
+                self.assertNotRegex(body, r"<td>\s*</td>")
+
+    def test_assets_excluded_rows_stay_out_of_main_table_and_show_reason_basis(self):
+        d, _ = synthetic_both_reasons()
+        _, body = self.page("/assets", "variant=all", d=d)
+        assets = report_files.assets_from_report(d)
+        excluded = [a for a in assets if report.excluded_reason(a.get("all_value_status"))]
+        for a in excluded:
+            aid = str(a["asset_id"])
+            self.assertNotIn('id="asset-{}"'.format(aid), body[:body.index('<section class="excluded">')])
+            self.assertIn('title="{}"'.format(a.get("all_value_status")), body)
+            self.assertIn("—", body)
+        self.assertIn("low_confidence", body)
+        self.assertIn("unmarked", body)
+        for reason in ("low_confidence", "unmarked"):
+            item = d["totals"]["all"]["excluded_open_basis_usdc"][reason]
+            if item.get("count", 0):
+                self.assertIn('title="exact: {}"'.format(item["basis_usdc"]), body)
+                self.assertIn("{} assets".format(item["count"]), body)
+            else:
+                self.assertIn("none", body)
+
     def test_lots_asset_validation_and_basescan_citation(self):
         status, body = self.page("/lots", "asset=28")
         self.assertEqual(status, 200)
@@ -156,8 +221,13 @@ class PurePages(unittest.TestCase):
         self.assertNotIn("<td></td>", body)
 
     def test_no_external_urls_or_embedded_active_content(self):
-        for path in ("/", "/assets", "/lots", "/sources", "/missing"):
-            _, body = self.page(path)
+        aid = str(report_files.assets_from_report(REPORT)[0]["asset_id"])
+        paths = [("/", ""), ("/assets", ""), ("/assets", "variant=all&group=tokens"),
+                 ("/assets", "variant=excl_low&group=nfts"), ("/assets", "variant=both&group=other"),
+                 ("/lots", ""), ("/lots", "asset=" + aid), ("/sources", ""), ("/missing", ""),
+                 ("/assets", "variant=bad"), ("/assets", "group=bad"), ("/lots", "asset=abc")]
+        for path, query in paths:
+            _, body = self.page(path, query)
             for value in re.findall(r'(?:href|src|action)="([^"]*)"|url\(([^)]*)\)', body, re.I):
                 url = next((part for part in value if part), "").strip("'\" ")
                 if re.match(r"https?://", url):

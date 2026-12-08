@@ -212,7 +212,9 @@ if T is not None:
             desc = source.describe()
             serialized = json.dumps(desc, sort_keys=True).lower()
             self.assertNotIn("password", serialized)
-            self.assertNotIn(os.environ.get("CRYPTOPNL_DSN", ""), serialized)
+            dsn = os.environ.get("CRYPTOPNL_DSN", "")
+            if dsn:
+                self.assertNotIn(dsn, serialized)
             self.assertIsInstance(desc["role_can_write"], bool)
 else:
     class UiDbMode(unittest.TestCase):

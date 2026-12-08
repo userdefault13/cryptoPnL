@@ -170,12 +170,33 @@ def _pt(value):
 
 def _table(headers, rows):
     """Render a responsive table from already escaped or trusted markup cells."""
-    head = "".join('<th scope="col">{}</th>'.format(x) for x in headers)
-    body = "".join("<tr>{}</tr>".format("".join("<td>{}</td>".format(c) for c in row)) for row in rows)
-    return '<div class="table-wrap"><table><thead><tr>{}</tr></thead><tbody>{}</tbody></table></div>'.format(head, body)
+    head = "".join('<th scope="col" aria-sort="none"><button type="button">{}</button></th>'.format(x) for x in headers)
+    rendered = []
+    for row in rows:
+        cells=[]
+        for c in row:
+            exact=re.search(r'title="exact: ([^"]*)"',c)
+            sort=exact.group(1) if exact else re.sub(r"<[^>]*>","",c)
+            cells.append('<td data-sort="{}">{}</td>'.format(_e(sort),c))
+        rendered.append('<tr data-filter="{}">{}</tr>'.format(_e(re.sub(r"<[^>]*>"," "," ".join(row)).lower()),"".join(cells)))
+    body = "".join(rendered)
+    return '<div class="table-wrap"><table class="sortable"><thead><tr>{}</tr></thead><tbody>{}</tbody></table></div>'.format(head, body)
 
 
-def _layout(d, info, title, content, status=200, content_type="text/html; charset=utf-8"):
+_TABLE_SCRIPT = """<script>
+(function(){document.documentElement.classList.add('js');
+document.querySelectorAll('table.sortable').forEach(function(t){t.querySelectorAll('th button').forEach(function(b){b.addEventListener('click',function(){
+ var th=b.parentElement,idx=Array.prototype.indexOf.call(th.parentElement.children,th),dir=th.getAttribute('aria-sort')==='ascending'?'descending':'ascending';
+ t.querySelectorAll('th').forEach(function(h){h.setAttribute('aria-sort','none')});th.setAttribute('aria-sort',dir);
+ var groups=Array.from(t.querySelectorAll('tbody.asset'));if(groups.length){groups.sort(function(a,c){var x=a.querySelector('tr').children[idx].dataset.sort||'',y=c.querySelector('tr').children[idx].dataset.sort||'';if(x===''||x==='null')return 1;if(y===''||y==='null')return -1;var nx=parseFloat(x),ny=parseFloat(y),cmp=Number.isFinite(nx)&&Number.isFinite(ny)?nx-ny:x.localeCompare(y);return dir==='ascending'?cmp:-cmp});groups.forEach(function(r){t.appendChild(r)})}else{var body=t.querySelector('tbody'),rows=Array.from(body.querySelectorAll(':scope > tr'));rows.sort(function(a,c){var x=a.children[idx].dataset.sort||'',y=c.children[idx].dataset.sort||'';if(x===''||x==='null')return 1;if(y===''||y==='null')return -1;var nx=parseFloat(x),ny=parseFloat(y),cmp=Number.isFinite(nx)&&Number.isFinite(ny)?nx-ny:x.localeCompare(y);return dir==='ascending'?cmp:-cmp});rows.forEach(function(r){body.appendChild(r)})}
+})})});
+document.querySelectorAll('input[data-filter-target]').forEach(function(i){i.addEventListener('input',function(){var box=document.getElementById(i.dataset.filterTarget),rows=box.querySelectorAll('tbody.asset'),list=rows.length?rows:box.querySelectorAll('tbody tr'),shown=0;list.forEach(function(r){var ok=(r.dataset.filter||r.textContent.toLocaleLowerCase()).indexOf(i.value.toLocaleLowerCase())!==-1;r.hidden=!ok;if(ok)shown++});var c=document.getElementById(i.dataset.countTarget);if(c)c.textContent=shown+' of '+list.length+' shown'})});
+document.querySelectorAll('[role=tablist]').forEach(function(list){var tabs=Array.from(list.querySelectorAll('[role=tab]'));function activate(tab){tabs.forEach(function(t){var on=t===tab;t.setAttribute('aria-selected',on?'true':'false');document.getElementById(t.getAttribute('aria-controls')).hidden=!on})}tabs.forEach(function(t,n){t.addEventListener('click',function(){activate(t)});t.addEventListener('keydown',function(e){if(e.key==='ArrowRight'||e.key==='ArrowLeft'){e.preventDefault();var next=tabs[(n+(e.key==='ArrowRight'?1:tabs.length-1))%tabs.length];next.focus();activate(next)}})});if(tabs.length)activate(tabs[0])});
+})();
+</script>"""
+
+
+def _layout(d, info, title, content, status=200, content_type="text/html; charset=utf-8", script=False):
     """Wrap a page in the shared responsive theme, navigation, source banner, and disclaimer."""
     disclaimer = d.get("disclaimer") or report.DISCLAIMER
     engine = d.get("engine", {}).get("engine_md5", "")
@@ -204,11 +225,12 @@ a{color:var(--link)}header h1{margin:.25rem 0 1rem}nav{display:flex;gap:.5rem;fl
 .source{display:flex;gap:.4rem;flex-wrap:wrap;align-items:center;color:var(--muted);font-size:.82rem;margin:.8rem 0 1.2rem}.chip{padding:.22rem .5rem;background:var(--soft);border-radius:999px;overflow-wrap:anywhere}.warning{padding:.75rem 1rem;background:var(--warn);color:var(--warntext);border-radius:.5rem;font-weight:650}
 .lead{color:var(--muted);margin:.2rem 0 1.3rem}.variant{margin:1.7rem 0}.variant h2{margin-bottom:.8rem}.cards{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:.7rem}.card{background:var(--card);border:1px solid var(--border);border-radius:.7rem;padding:1rem;min-width:0}.card h3{font-size:.88rem;line-height:1.3;margin:0 0 .8rem}.amount{font-size:clamp(1.25rem,2vw,1.85rem);font-weight:700;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}.unit{font-size:.76rem;color:var(--muted);margin-left:.2rem}.caption{font-size:.74rem;color:var(--muted);line-height:1.4;margin:.65rem 0 0}.counts{font-size:.84rem;color:var(--muted);margin:.7rem 0}
 .pnl.pos{color:var(--pos)}.pnl.neg{color:var(--neg)}.pnl.zero{color:var(--muted)}.muted{color:var(--muted)}.excluded{opacity:.83;background:var(--soft);padding:1rem;border:1px solid var(--border);border-radius:.7rem;margin:1.5rem 0}.excluded .card{background:var(--bg)}.reason{margin:1rem 0}.reason h4{margin:.2rem 0 .5rem}.mono{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;overflow-wrap:anywhere}.table-wrap{overflow:auto;max-height:75vh;margin:.55rem 0 1.4rem}table{border-collapse:collapse;width:100%;background:var(--card);font-size:.9rem}th,td{border-bottom:1px solid var(--border);padding:.5rem .6rem;text-align:left;vertical-align:top}th{position:sticky;top:0;background:var(--soft);z-index:1}td.num{text-align:right;font-variant-numeric:tabular-nums}pre{white-space:pre-wrap;overflow-wrap:anywhere;background:var(--card);padding:.8rem;border-radius:.5rem}details{margin:.8rem 0}summary{cursor:pointer;font-weight:600}footer{border-top:1px solid var(--border);margin-top:2rem;padding:1rem 0;color:var(--muted)}
-@media(max-width:720px){body{padding:.8rem}.cards{grid-template-columns:repeat(2,minmax(0,1fr))}table{font-size:.8rem}.mono{overflow-wrap:anywhere}}@media(max-width:420px){.cards{grid-template-columns:1fr}.source{font-size:.75rem}}
+.js .filter-control{display:block}.filter-control{display:none}.tabs{display:none}.js .tabs{display:flex;gap:.4rem;flex-wrap:wrap}.js .asset-panel[hidden]{display:none}.js .asset-panel{display:block}.asset-panel h2{margin-top:1rem}.sortable th button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer}.sortable th.num,.sortable td.num{text-align:right}.detail td{background:var(--soft)}.pill{display:inline-block;border-radius:999px;padding:.1rem .45rem;background:var(--warn);color:var(--warntext)}.status{font-size:.78em}.asset-name{font-weight:650}.totals-note{margin:1rem 0;color:var(--muted)}
+@media(max-width:720px){body{padding:.8rem;overflow-x:hidden}.cards{grid-template-columns:repeat(2,minmax(0,1fr))}table{font-size:.8rem}.mono{overflow-wrap:anywhere}.hide-narrow{display:none}.tabs a{flex:1 1 auto}}@media(max-width:420px){.cards{grid-template-columns:1fr}.source{font-size:.75rem}}
 """
     page = ('<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">'
-            '<title>{}</title><style>{}</style></head><body><header><h1>{}</h1><nav>{}</nav>{}{}</header><main>{}</main><footer>{}</footer></body></html>')
-    return status, content_type, page.format(_e(title), css, _e(title), nav, banner, role_warning, content, _e(disclaimer)).encode("utf-8")
+            '<title>{}</title><style>{}</style></head><body><header><h1>{}</h1><nav>{}</nav>{}{}</header><main>{}</main><footer>{}</footer>{}</body></html>')
+    return status, content_type, page.format(_e(title), css, _e(title), nav, banner, role_warning, content, _e(disclaimer), _TABLE_SCRIPT if script else "").encode("utf-8")
 
 
 def _overview(d, info):
@@ -278,34 +300,93 @@ def _overview(d, info):
 
 
 def _assets(d, info, query):
-    """Render sidecar-equivalent asset rows with formatted numbers and missing-value status."""
+    """Render sortable asset tables, preserving the report's server-side row order."""
     params = parse_qs(query, keep_blank_values=True)
-    variant = params.get("variant", ["both"])[0]
+    variant = params.get("variant", ["all"])[0]
     group = params.get("group", ["all"])[0]
     if variant not in ("all", "excl_low", "both") or group not in ("tokens", "nfts", "other", "all"):
         return _error(d, info, "Bad query value", 400)
     variants = report.VARIANTS if variant == "both" else (variant,)
-    rows = []
-    for a in report_files.assets_from_report(d):
-        if group != "all" and a["group"] != group:
-            continue
-        aid = str(a["asset_id"])
-        asset = '<a id="asset-{}" href="/lots?asset={}">{} ({})</a>'.format(_e(aid), _e(quote(aid)), _e(a["symbol"]), _e(aid))
-        base = [asset, _text(a.get("group_label")), _formatted(a.get("qty_held"), fmt_qty)]
-        for v in variants:
-            status = a.get(v + "_value_status")
-            base.extend([_formatted(a.get(v + "_cost_basis")), _missing(_formatted(a.get(v + "_mark_price"), fmt_price) if a.get(v + "_mark_price") is not None else None, status),
-                         _text(a.get("mark_price_source"), status),
-                         _missing(_formatted(a.get(v + "_market_value")) if a.get(v + "_market_value") is not None else None, status),
-                         _missing(_formatted(a.get(v + "_unrealized")) if a.get(v + "_unrealized") is not None else None, status),
-                         _formatted(a.get(v + "_realized")), _text(status)])
-        rows.append(base)
-    headers = ["Asset", "Group", "qty_held"]
-    for v in variants:
-        headers.extend([v + " cost_basis", v + " mark_price", v + " MARK SOURCE", v + " market_value",
-                        v + " unrealized", v + " realized", v + " value status"])
-    content = '<p>Variant: {} | Group: {}</p>'.format(_e(variant), _e(group)) + _table([_e(x) for x in headers], rows)
-    return _layout(d, info, "Assets", content)
+    assets = [a for a in report_files.assets_from_report(d) if group == "all" or a["group"] == group]
+    by_asset_lots, by_asset_disp = {}, {}
+    for x in d.get("lots", []): by_asset_lots.setdefault(str(x.get("asset_id")), []).append(x)
+    for x in d.get("disposals", []): by_asset_disp.setdefault(str(x.get("asset_id")), []).append(x)
+    variant_links = []
+    for v, label in (("all", "All marks"), ("excl_low", "Excluding low-confidence (excl_low)"), ("both", "Both variants")):
+        qs = "variant={}&group={}".format(v, quote(group))
+        variant_links.append('<a class="nav-link{}" href="/assets?{}">{}</a>'.format(" current" if v == variant else "", _e(qs), _e(label)))
+    groups = ("tokens", "nfts", "other") if group == "all" else (group,)
+    sections = []
+    for g in groups:
+        ga = [a for a in assets if a["group"] == g]
+        if g == "other" and not ga: continue
+        label = {"tokens": "Tokens", "nfts": "NFTs", "other": "Other"}[g]
+        panel_id = "asset-panel-" + g
+        tabs = '<button role="tab" id="tab-{}" aria-controls="{}" aria-selected="false">{} ({})</button>'.format(g, panel_id, label, len(ga))
+        headers = ["Asset", "Qty held", "Cost basis", "Mark price", "Market value", "Unrealized", "Realized", "Status"]
+        th = "".join('<th scope="col" class="{}" aria-sort="none"><button type="button">{}</button></th>'.format(("num " if i in (1,2,3,4,5,6) else "") + ("hide-narrow" if i in (3,6) else ""), _e(h)) for i,h in enumerate(headers))
+        table = ['<div class="table-wrap"><table class="sortable"><thead><tr>{}</tr></thead>'.format(th)]
+        main_rows, excluded = [], []
+        for a in ga:
+            aid = str(a["asset_id"]); selected = "all" if variant == "both" else variant; status = a.get(selected + "_value_status") or a.get("status") or "ok"
+            reason = report.excluded_reason(status) or (status if status in ("unmarked", "unpriced", "low_confidence", "unmarked") else None)
+            exclude_row = g != "nfts" and reason in ("unmarked", "low_confidence", "unpriced")
+            cost = a.get(selected + "_cost_basis")
+            if g == "nfts":
+                mp = mv = un = dash(status)
+                reason_label = '<span class="muted">{}</span>'.format(_e(status))
+            elif exclude_row:
+                mp = mv = un = dash(status) + ' <span class="muted status">{}</span>'.format(_e(status))
+                reason_label = '<span class="pill">{}</span>'.format(_e(reason))
+            else:
+                mp = _formatted(a.get(selected + "_mark_price"), fmt_price) if a.get(selected + "_mark_price") else dash(status)
+                mv = _formatted(a.get(selected + "_market_value")) if a.get(selected + "_market_value") is not None else dash(status)
+                un = pnl(a.get(selected + "_unrealized")) if a.get(selected + "_unrealized") is not None else dash(status)
+                reason_label = '<span class="muted">{}</span>'.format(_e(status if status != "ok" else "ok"))
+            sym = _e(a.get("symbol") or "—")
+            main_asset = '<a class="asset-name" id="asset-{}" href="/lots?asset={}">{}</a><br><span class="muted">{}</span>'.format(_e(aid), _e(quote(aid)), sym, _e(aid))
+            vals = [main_asset, _formatted(a.get("qty_held"),fmt_qty), _formatted(cost) if cost is not None else dash(status), mp, mv, un,
+                    pnl(a.get(selected+"_realized")) if a.get(selected+"_realized") is not None else dash(status), reason_label]
+            exacts = [a.get("symbol") or aid,a.get("qty_held"),cost,a.get(selected+"_mark_price"),a.get(selected+"_market_value"),a.get(selected+"_unrealized"),a.get(selected+"_realized"),status]
+            if variant == "both":
+                for v in report.VARIANTS:
+                    for k in ("cost_basis", "mark_price", "market_value", "unrealized", "realized"):
+                        if a.get(v+"_"+k) is not None: vals.append(_formatted(a[v+"_"+k], fmt_price if k=="mark_price" else fmt_usdc_signed if k in ("unrealized","realized") else fmt_usdc))
+            filter_text = " ".join(str(x or "") for x in (a.get("symbol"), aid, a.get("contract"), status)).lower()
+            cells = "".join('<td class="{}" data-sort="{}">{}</td>'.format(("num " if i in (1,2,3,4,5,6) else "") + ("hide-narrow" if i in (3,6) else ""), _e(exacts[i]) if exacts[i] is not None else "", vals[i]) for i in range(8))
+            tr = '<tbody class="asset" data-filter="{}"><tr>{}</tr>'.format(_e(filter_text),cells)
+            mark = d.get("asset_marks",{}).get(aid,{})
+            detail = ['<tr class="detail"><td colspan="8"><details><summary>Sources</summary><dl><dt>mark_source</dt><dd>{}</dd><dt>mark price id / confidence</dt><dd>{} / {}</dd><dt>As of</dt><dd>block {} · {} UTC / {} PT</dd><dt>Contract / address</dt><dd>{}</dd></dl>'.format(
+                _text(a.get("mark_price_source")),_text(mark.get("price_id")),_text(mark.get("confidence_label")),_e(a.get("block") or d.get("as_of_block","—")),_e(a.get("block_time_utc") or d.get("as_of_block_time_utc","unavailable")),_e(_pt(a.get("block_time_utc") or d.get("as_of_block_time_utc"))),
+                link_addr(a.get("contract")) if a.get("contract") and str(a.get("contract")).startswith("0x") else _text(a.get("contract")))]
+            if variant == "both":
+                for vv in report.VARIANTS:
+                    detail.append('<p>{}: cost {} · mark {} · market {} · unrealized {} · realized {}</p>'.format(_e(vv), _formatted(a.get(vv+"_cost_basis")), _formatted(a.get(vv+"_mark_price"),fmt_price), _formatted(a.get(vv+"_market_value")), _formatted(a.get(vv+"_unrealized"),fmt_usdc_signed), _formatted(a.get(vv+"_realized"),fmt_usdc_signed)))
+            ls=by_asset_lots.get(aid,[]); ds=by_asset_disp.get(aid,[])
+            detail.append('<h4>Lots ({})</h4>'.format(len(ls)))
+            detail.append('<div class="table-wrap"><table><thead><tr><th>lot_id</th><th>kind</th><th>block</th><th>tx</th><th>qty opened / remaining</th><th>basis</th><th>price_source</th></tr></thead><tbody>'.format())
+            for x in ls: detail.append('<tr><td>{}</td><td>{}</td><td>{}</td><td>{}</td><td>{} / {}</td><td>{}</td><td>{}</td></tr>'.format(_text(x.get("lot_id")),_text(x.get("kind")),_text(x.get("block")),_tx(x.get("tx_hash"),x.get("basescan")),_formatted(x.get("qty_opened"),fmt_qty),_formatted(x.get("qty_remaining"),fmt_qty),_formatted(x.get("basis_usdc")),_text(x.get("price_source"))))
+            detail.append('</tbody></table></div><h4>Disposals ({})</h4>'.format(len(ds)))
+            detail.append('<div class="table-wrap"><table><thead><tr><th>tx</th><th>qty</th><th>proceeds</th><th>cost</th><th>realized</th></tr></thead><tbody>')
+            for x in ds: detail.append('<tr><td>{}</td><td>{}</td><td>{}</td><td>{}</td><td>{}</td></tr>'.format(_tx(x.get("tx_hash"),x.get("basescan")),_formatted(x.get("qty"),fmt_qty),_formatted(x.get("proceeds_usdc")),_formatted(x.get("cost_usdc")),pnl(x.get("realized_usdc"))))
+            detail.append('</tbody></table></div><p><a href="/lots?asset={}">all lots and disposals for this asset</a> · <a href="/report.json">exact values</a></p></details></td></tr></tbody>'.format(_e(quote(aid))))
+            (excluded if exclude_row else main_rows).append(tr+"".join(detail))
+        table.extend(main_rows)
+        table.append('</table></div>')
+        countid='count-'+g
+        excluded_html='<section class="excluded"><h3>Excluded from totals</h3>'
+        for reason in ("unmarked","low_confidence"):
+            item=d.get("totals",{}).get(variant if variant != "both" else "all",{}).get("excluded_open_basis_usdc",{}).get(reason,{"basis_usdc":"0","count":0})
+            empty = int(item.get("count",0) or 0) == 0
+            excluded_html+='<p>{}: {} · {} USDC · {} assets</p>'.format(_e(reason),'<span class="muted">none</span>' if empty else 'excluded',_formatted(item.get("basis_usdc")),_e(item.get("count",0)))
+        if excluded:
+            excluded_html+='<div class="table-wrap"><table><thead><tr>{}</tr></thead>{}</table></div>'.format(th,''.join(excluded))
+        excluded_html+='</section>'
+        sections.append('<section class="asset-panel" role="tabpanel" aria-labelledby="tab-{}" id="{}"><h2>{} ({})</h2><label class="filter-control">Filter assets <input type="search" aria-label="Filter assets" data-filter-target="{}" data-count-target="{}"></label><p id="{}" class="muted">{} of {} shown</p>{}{}{}'.format(g,panel_id,label,len(ga),panel_id,countid,countid,len(ga),len(ga),''.join(table),excluded_html, '<p class="muted">{}</p>'.format(_e(d.get("nfts",{}).get("line","counted, never summed"))) if g=="nfts" else ''))
+    tabnav='<div class="tabs" role="tablist" aria-label="Asset groups">'+''.join('<button role="tab" id="tab-{}" aria-controls="asset-panel-{}" aria-selected="false">{} ({})</button>'.format(g,g,{"tokens":"Tokens","nfts":"NFTs","other":"Other"}[g],sum(a["group"]==g for a in assets)) for g in groups if g!="other" or any(a["group"]==g for a in assets))+'</div>'
+    content='<p>Variant: {}</p><nav aria-label="Mark variant">{}</nav>{}{}'.format(_e(variant),''.join(variant_links),tabnav,''.join(sections))
+    content+='<p class="totals-note">Totals for user_default\'s report are on <a href="/">Overview</a>.</p>'
+    return _layout(d, info, "Assets", content, script=True)
 
 
 def _tx(value, url):
@@ -325,8 +406,10 @@ def _lots(d, info, query):
                    "qty_remaining", "basis_usdc / basis_status", "basis_remaining_usdc", "price_usdc / price_status", "price_source", "price_id", "confidence_label")
     lot_rows = []
     for x in lots:
+        stamp = x.get("block_time_utc")
+        time_cell = '<span title="PT: {}">{} UTC</span>'.format(_e(_pt(stamp)),_e(stamp)) if stamp else dash("unavailable")
         lot_rows.append([_text(x.get("lot_id")), _text(x.get("asset_id")), _text(x.get("kind")), _text(x.get("status")), _text(x.get("block")),
-                         _text(x.get("block_time_utc")), _tx(x.get("tx_hash"), x.get("basescan")), _text(x.get("log_index")),
+                         time_cell, _tx(x.get("tx_hash"), x.get("basescan")), _text(x.get("log_index")),
                          _formatted(x.get("qty_opened"), fmt_qty), _formatted(x.get("qty_remaining"), fmt_qty),
                          _missing(_formatted(x.get("basis_usdc")) if x.get("basis_usdc") is not None else None, x.get("basis_status")),
                          _formatted(x.get("basis_remaining_usdc")),
@@ -341,9 +424,9 @@ def _lots(d, info, query):
                           _missing(_formatted(x.get("cost_usdc")) if x.get("cost_usdc") is not None else None, x.get("cost_status")),
                           _missing(pnl(x.get("realized_usdc")) if x.get("realized_usdc") is not None else None, x.get("realized_status")),
                           _text(x.get("price_source")), _text(x.get("price_id"))])
-    content = "<h2>Lots</h2>" + _table([_e(x) for x in lot_headers], lot_rows)
+    content = '<h2>Lots</h2><label class="filter-control">Filter lots <input type="search" aria-label="Filter lots" data-filter-target="lots-table" data-count-target="lots-count"></label><p id="lots-count" class="muted">{} of {} shown</p><div id="lots-table">'.format(len(lot_rows),len(lot_rows)) + _table([_e(x) for x in lot_headers], lot_rows) + '</div>'
     content += "<h2>Disposals</h2>" + _table([_e(x) for x in disp_headers], disp_rows)
-    return _layout(d, info, "Lots and disposals", content)
+    return _layout(d, info, "Lots and disposals", content, script=True)
 
 
 def _sources(d, info):
@@ -371,7 +454,7 @@ def _sources(d, info):
                '<h2>Report identity</h2>' + _table(["Field", "Value"], [["engine_md5", _e(d.get("engine", {}).get("engine_md5", "—"))],
                  ["report_md5", _e(d.get("report_md5", "—"))], ["ledger_rows", _e(d.get("ledger_rows", "—"))],
                  ["ledger_rows_at_or_before_as_of", _e(d.get("ledger_rows_at_or_before_as_of", "—"))]]))
-    return _layout(d, info, "Sources", content)
+    return _layout(d, info, "Sources", content, script=True)
 
 
 def _error(d, info, message, status):
