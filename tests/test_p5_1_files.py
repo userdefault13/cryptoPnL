@@ -421,3 +421,18 @@ class Ruling2cd2daf(unittest.TestCase):
         self.assertLessEqual(abs(sum((D(a["market_value"]) for a in a_all if a["market_value"] is not None), D(0)) - D(d["totals"]["all"]["market_value_usdc"])), R.SUM_TOL)
         self.assertEqual(D(d["totals"]["all"]["market_value_usdc"]) - D(d["totals"]["excl_low"]["market_value_usdc"]), D(12))
         self.assertEqual(D(d["totals"]["all"]["unrealized_usdc"]) - D(d["totals"]["excl_low"]["unrealized_usdc"]), D(4))
+
+
+class PerAssetSumsLowConfidence(unittest.TestCase):
+    """p5_0_check 'per-asset sums == totals' must leave out excluded low_confidence rows too (canonical re-run at a41d6b1 failed
+    on [excl_low] open_basis_usdc by the low_confidence basis)."""
+    def test_per_asset_sums_leave_out_low_confidence_rows(self):
+        d, st = synthetic_both_reasons()
+        diffs = K.per_asset_sum_diffs(d)
+        for v in R.VARIANTS:
+            for k, x in diffs[v].items(): self.assertLessEqual(x, R.SUM_TOL, (v, k, x))
+        # the old rule (leave out only 'unpriced:' rows) fails on [excl_low] cost basis by the low_confidence basis 8
+        old = abs(sum((D(a["cost_basis"]) for a in d["assets"]["excl_low"] if a["cost_basis"] is not None
+                       and not (a["group"] != "nfts" and (a.get("status") or "").startswith("unpriced:"))), D(0))
+                  - D(d["totals"]["excl_low"]["open_basis_usdc"]))
+        self.assertEqual(old, D(8))
