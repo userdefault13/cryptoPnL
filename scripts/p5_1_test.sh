@@ -29,9 +29,14 @@ export NET_REQLOG="$PWD/$RL"
 j() { $PY -c "import json,sys; d=json.load(open(sys.argv[1])); print(eval(sys.argv[2], {'d': d}))" "$@"; }
 h() { $PY -c "import hashlib,sys;print(hashlib.md5(open(sys.argv[1],'rb').read()).hexdigest())" "$1"; }
 echo "== 1 P4 gates (scripts/p4_test.sh $C $SRC $DST)"
+# The dirty check counts only what p4_test changes: snapshot docs/evidence (git status + content md5s) just before p4_test and compare
+# after it. Files p5_1_test.sh itself wrote before this point (e.g. the reqlog header) are part of the 'before' snapshot.
+source scripts/p5_1_evidence_dirty_check.sh
+ev_before=$(ev_snapshot)
 rc=0; scripts/p4_test.sh "$C" "$SRC" "$DST" || rc=$?
-dirty=$(git status --porcelain docs/evidence)
-[ -z "$dirty" ] || fail "docs/evidence is dirty after p4_test: $dirty"
+ev_after=$(ev_snapshot)
+if [ "$ev_before" != "$ev_after" ]; then fail "p4_test changed docs/evidence: $(diff <(echo "$ev_before") <(echo "$ev_after") | grep '^[<>]' | tr '\n' ' ')"
+else echo "docs/evidence unchanged by p4_test (snapshot before == after; p4_test outputs: $P4E)"; fi
 [ "$rc" = 0 ] || fail "p4_test rc $rc"
 m=$(j "$P4E/p4_rebuild_$C.json" "d['engine_md5']" 2>/dev/null || echo missing); [ "$m" = "$EXP_ENGINE" ] || fail "engine md5 $m != EXP_ENGINE_MD5 $EXP_ENGINE"
 r=$(j "$P4E/p4_reconcile_$C.json" "d['reconciliation']['total']['residual']" 2>/dev/null || echo missing); [ "$r" = 0 ] || fail "P4 residual $r (must be exactly 0)"
