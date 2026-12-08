@@ -74,3 +74,31 @@ def sum_diffs(d, rows, assets):
 
 def unmarked_fungible(r, v):
     return r["group"] != "nfts" and r.get(f"{v}_value_status", "").startswith("unpriced:")
+
+def split_residuals(d, assets=None):
+    """Architect ruling on PR #13 at fb92412: the split cost-basis check, with SIGNED residuals (sum - reference).
+    assets: assets.csv rows (parsed dicts) -> CSV sums; None -> report.json assets[] sums.
+    Per variant: counted rows - totals.open_basis_usdc; unmarked rows - totals.unmarked_open_basis_usdc;
+    unmarked rows - sum of their lots' basis_remaining_usdc (open, resolved lots)."""
+    out = {}
+    lots = d.get("lots", [])
+    for v in report.VARIANTS:
+        t = d["totals"][v]
+        if assets is None:
+            rows = [{**a, "asset_id": str(a["asset_id"]), f"{v}_cost_basis": "" if a["cost_basis"] is None else a["cost_basis"],
+                     f"{v}_value_status": a.get("status") or ""} for a in d["assets"][v]]
+            src = "report.json assets"
+        else:
+            rows, src = assets, "assets.csv"
+        unmarked = [r for r in rows if unmarked_fungible(r, v)]
+        counted = [r for r in rows if not unmarked_fungible(r, v)]
+        ids = {str(r["asset_id"]) for r in unmarked}
+        c_sum, u_sum = _sum(r[f"{v}_cost_basis"] for r in counted), _sum(r[f"{v}_cost_basis"] for r in unmarked)
+        ledger = _sum(l["basis_remaining_usdc"] for l in lots if str(l["asset_id"]) in ids and l["status"] != "pending"
+                      and l["basis_remaining_usdc"] is not None and Decimal(l["qty_remaining"]) > 0)
+        out[f"[{v}] {src} counted rows cost_basis - totals.{v}.open_basis_usdc"] = c_sum - Decimal(t["open_basis_usdc"])
+        out[f"[{v}] {src} unmarked rows cost_basis - totals.{v}.unmarked_open_basis_usdc"] = u_sum - Decimal(t["unmarked_open_basis_usdc"])
+        out[f"[{v}] {src} unmarked rows cost_basis - lots[] basis_remaining_usdc of those assets"] = u_sum - ledger
+        listed = {str(x["asset_id"]) for x in t["unmarked_assets"]}
+        out[f"[{v}] unmarked asset list == unmarked rows (0 = same set)"] = Decimal(0) if listed == ids and t["unmarked_count"] == len(unmarked) else Decimal(1)
+    return out

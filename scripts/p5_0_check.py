@@ -8,6 +8,7 @@ import json, os, sys
 from decimal import Decimal, getcontext
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
 from cryptopnl import db, report as R
+from cryptopnl import report_csv_checks as K
 getcontext().prec = 80
 chain = int(sys.argv[1]); d1, d2, reqlog = sys.argv[2], sys.argv[3], sys.argv[4]
 exp_engine = sys.argv[5] if len(sys.argv) > 5 and sys.argv[5] else None; exp_report = sys.argv[6] if len(sys.argv) > 6 and sys.argv[6] else None
@@ -31,6 +32,8 @@ for v in R.VARIANTS:
                           and not (af == "cost_basis" and a["group"] != "nfts" and (a.get("status") or "").startswith("unpriced:"))), Decimal(0))
                      - Decimal(t[tf])) for af, tf in F}
     gate(f"per-asset sums == totals [{v}] (tol {R.SUM_TOL})", all(x <= R.SUM_TOL for x in diffs.values()), {k: format(x, "E") for k, x in diffs.items()})
+for k, x in K.split_residuals(j1).items():   # ruling at fb92412: signed split residuals, printed
+    gate(f"split residual {k} (tol {R.SUM_TOL})", abs(x) <= R.SUM_TOL, format(x, "E"))
     h = j1["headline"][v]
     gate(f"headline = realized + unrealized [{v}]", abs(Decimal(h["trading_total_usdc"]) - Decimal(h["trading_realized_usdc"]) - Decimal(h["trading_unrealized_usdc"])) <= R.SUM_TOL
          and h["trading_realized_usdc"] == t["realized_usdc"] and h["trading_unrealized_usdc"] == t["unrealized_usdc"])

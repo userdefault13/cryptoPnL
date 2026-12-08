@@ -94,6 +94,8 @@ for n, directory in enumerate((d1, d2), start=1):
     diffs = K.sum_diffs(j1, rrows, adicts)
     gate(f"run {n} CSV column sums == report.json totals (tol {R.SUM_TOL})", all(x <= R.SUM_TOL for x in diffs.values()),
          f"{len(diffs)} sums, max diff {format(max(diffs.values()), 'E')}")
+    for k, x in K.split_residuals(j1, adicts).items():   # ruling at fb92412: signed split residuals, printed
+        gate(f"run {n} split residual {k} (tol {R.SUM_TOL})", abs(x) <= R.SUM_TOL, format(x, "E"))
 lines = [x for x in open(reqlog, encoding="utf-8") if x.strip()]
 gate("header-only reqlog (0 RPC, 0 HyperSync)", bool(lines) and all(x.startswith("#") for x in lines), f"{len(lines)} line(s)")
 if fails: print("P5.1 CHECKS FAIL: " + "; ".join(fails)); sys.exit(1)
