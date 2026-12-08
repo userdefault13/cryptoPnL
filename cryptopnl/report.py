@@ -298,6 +298,7 @@ def compute(conn, chain, as_of=None, overrides=()):
     d["engine_state"] = engine_state(d["engine"]["engine_md5"], stored)
     lots, disps, marks = citations(chain, as_of, st, upto, assets, citation)
     d["lots"], d["disposals"], d["asset_marks"] = lots, disps, marks
+    unmarked_fungible_nulls(d, st)
     return d, snapshot_rows(grp, as_of, rep)
 
 def human_lines(d):
@@ -407,6 +408,7 @@ def citations(chain, as_of, st, rows, assets, cit):
         lots.append({"lot_id": l.id, **_asset_desc(chain, assets, l.asset), **_cite(chain, e, meta),
                      "kind": l.kind, "status": l.status, "qty_opened": _s(l.qty_open), "qty_remaining": _s(l.qty),
                      "basis_usdc": _s(l.basis) if l.basis is not None else None, "basis_status": basis_status,
+                     "basis_remaining_usdc": _s(l.remaining_basis()) if l.basis is not None else None,
                      **_price_citation(chain, e, meta, l.pending_reason, l.source)})
     disps = []
     for x in sorted(st.disposals, key=lambda x: x.id):
@@ -437,3 +439,26 @@ def citations(chain, as_of, st, rows, assets, cit):
         marks[str(aid)] = {"status": m["status"], "price_usdc": _s(m["price"]) if m["price"] is not None else None, "source": m["source"],
                            "confidence_label": m["confidence_label"], "price_id": m["price_id"], "reason": m["reason"]}
     return lots, disps, marks
+
+
+def unmarked_fungible_nulls(d, st):
+    """Architect ruling on PR #13 at 2ada881 (2026-12-07), item 3: a fungible asset with no valid p3_mark at as_of (e.g.
+    'unpriced: swap_scan_gap') carries null market_value and null unrealized in report.json (and so in assets.csv), not "0".
+    cost_basis is null only when no open lot has a known basis; when open resolved lots have a ledger basis, cost_basis is their
+    remaining basis (pending lots are counted, never summed, as in fifo.report). report.json only: snapshot_rows() reads
+    fifo.report's by_asset, so pnl_snapshot keeps 0."""
+    known = {}
+    for l in st.lots:
+        if l.qty <= 0 or l.status == "pending" or l.nft or l.basis is None: continue
+        known[str(l.asset)] = known.get(str(l.asset), Decimal(0)) + l.remaining_basis()
+    for v in VARIANTS:
+        for row in d["assets"][v]:
+            aid = str(row["asset_id"])
+            if row["group"] == "nfts": continue
+            m = d["asset_marks"].get(aid)
+            unmarked = int(row.get("unmarked_lots") or 0) > 0 and (m is None or m["status"] != "priced")
+            if not unmarked: continue
+            row["market_value"] = None
+            row["unrealized"] = None
+            row["cost_basis"] = _s(known[aid]) if aid in known else None
+            row["status"] = "unpriced: " + ((m or {}).get("reason") or "no valid mark")
