@@ -244,8 +244,8 @@ SNAP_MD5 = """SELECT count(*), md5(string_agg(concat_ws('|', wallet_group, asset
 def snapshot_md5(conn, chain, as_of):
     n, m = conn.execute(SNAP_MD5, (as_of, chain)).fetchone(); conn.rollback(); return n, m
 
-def compute(conn, chain, as_of=None, overrides=()):
-    """All reads in one READ ONLY transaction (rolled back). -> (report dict, snapshot rows)."""
+def compute(conn, chain, as_of=None, overrides=(), with_citations=False):
+    """All reads in one READ ONLY transaction (rolled back). -> (report dict, snapshot rows[, citation context])."""
     conn.rollback()
     conn.execute("SET TRANSACTION READ ONLY")
     try:
@@ -263,6 +263,19 @@ def compute(conn, chain, as_of=None, overrides=()):
         chk = reconcile.check(rep, g, L, p4.engine_qty(st))
         assets = {str(i): (std, con, tid, sym) for i, std, con, tid, sym in conn.execute(
             "SELECT id, standard, CASE WHEN contract IS NULL THEN NULL ELSE '0x'||encode(contract,'hex') END, token_id, symbol FROM asset WHERE chain_id=%s", (chain,))}
+        citation = None
+        if with_citations:
+            entry_citations = {}
+            for eid, ts, pid, flag, category, aid in conn.execute("""SELECT l.id, coalesce(l.ts, b.ts), l.price_id, l.price_flag, l.category, l.asset_id
+                    FROM ledger_entry l LEFT JOIN block b ON b.chain_id=l.chain_id AND b.number=l.block_number
+                    WHERE l.chain_id=%s ORDER BY l.id""", (chain,)):
+                entry_citations[eid] = {"ts": ts, "price_id": pid, "flag": flag, "category": category, "asset_id": aid}
+            mark_citations = {}
+            for aid, status, px, src, label, pid, reason in conn.execute("""SELECT asset_id, status, price_usdc, source,
+                    confidence_label, price_id, reason FROM p3_mark WHERE chain_id=%s AND as_of_block=%s ORDER BY asset_id""", (chain, as_of)):
+                mark_citations[str(aid)] = {"status": status, "price": None if px is None else Decimal(px), "source": src,
+                                             "confidence_label": label, "price_id": pid, "reason": reason}
+            citation = {"entries": entry_citations, "marks": mark_citations, "block_time": None}
         bt = conn.execute("SELECT ts FROM block WHERE chain_id=%s AND number=%s", (chain, as_of)).fetchone() \
             or conn.execute("SELECT max(ts) FROM ledger_entry WHERE chain_id=%s AND block_number=%s", (chain, as_of)).fetchone()
         ro_end = conn.execute("SHOW transaction_read_only").fetchone()[0]
@@ -273,10 +286,12 @@ def compute(conn, chain, as_of=None, overrides=()):
     meta = {"wallet_group": grp, "as_of_set_by": set_by,
             "as_of_block_time_utc": bt[0].astimezone(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ") if bt and bt[0] else None,
             "ledger_rows": len(rows), "ledger_rows_at_or_before_as_of": len(upto), "rows_after_as_of": len(rows) - len(upto)}
+    if citation is not None: citation["block_time"] = bt[0] if bt and bt[0] else None
     d = build(chain, as_of, st, pol, upto, assets, rep, g, ident, chk, meta)
     d["checks"]["read_only_transaction"] = {"transaction_read_only_at_start": ro, "transaction_read_only_at_end": ro_end}
     d["engine_state"] = engine_state(d["engine"]["engine_md5"], stored)
-    return d, snapshot_rows(grp, as_of, rep)
+    result = (d, snapshot_rows(grp, as_of, rep))
+    return (*result, citation, st, upto, assets) if with_citations else result
 
 def human_lines(d):
     """The printed copy (P5.1 adds report.md). user_default only; the NFT line and the footer are always printed."""
@@ -300,19 +315,26 @@ def human_lines(d):
     return out
 
 def run(conn, chain, as_of, out_dir=None, write_snapshot=True, overrides=(), expected_engine_md5=None):
-    d, rows = compute(conn, chain, as_of, overrides)
+    if out_dir: d, rows, citation, st, ledger_rows, assets = compute(conn, chain, as_of, overrides, with_citations=True)
+    else: d, rows = compute(conn, chain, as_of, overrides); st = None
     d["report_md5"] = report_md5(d)
     d["generated_at"] = datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
     err = engine_gate_error(chain, d["as_of_block"], d["engine"]["engine_md5"], expected_engine_md5)
     if err: raise EngineMismatch(err)   # before the first write: no report.json, no pnl_snapshot
+    files = None
     if out_dir:
         os.makedirs(out_dir, exist_ok=True)
         with open(os.path.join(out_dir, "report.json"), "w") as f: f.write(json.dumps(d, indent=1, sort_keys=True) + "\n")
+        from .report_files import write_files
+        files = write_files(out_dir, d, st, ledger_rows, assets, citation)
     up = upsert_snapshot(conn, chain, d["as_of_block"], rows) if write_snapshot else None
     n, sm = snapshot_md5(conn, chain, d["as_of_block"])
     c = d["checks"]
     summary = {"report_md5": d["report_md5"], "as_of_block": d["as_of_block"], "engine_md5": d["engine"]["engine_md5"],
                "total_residual": d["reconciliation"]["total_residual"], "expenses_by_kind": c["expenses_by_kind"], "pnl_snapshot_rows_produced": len(rows), "pnl_snapshot_rows": n,
                "pnl_snapshot_md5": sm, "upsert": up, "read_only": c["read_only_transaction"], "zero_price_fields": len(c["zero_price_fields"]),
-               "per_asset_sums_ok": {v: c[f"per_asset_sums_equal_totals_{v}"]["ok"] for v in VARIANTS}}
+               "per_asset_sums_ok": {v: c[f"per_asset_sums_equal_totals_{v}"]["ok"] for v in VARIANTS},
+               "engine_lots": d["engine"]["lots"], "engine_disposals": d["engine"]["disposals"]}
+    if files:
+        summary.update({"assets_csv_md5": files["assets.csv"], "rows_csv_md5": files["rows.csv"], "report_md_md5": files["report.md"]})
     return d, summary

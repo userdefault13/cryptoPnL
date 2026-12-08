@@ -1,0 +1,86 @@
+"""P5.1 file and citation checks (architect's revised P5 plan, P5.1 'files and citations') over two report outputs (run1, run2).
+  python scripts/p5_1_check.py CHAIN RUN1_DIR RUN2_DIR REQLOG EXP_ASSETS_CSV_MD5 EXP_ROWS_CSV_MD5 EXP_REPORT_MD_MD5 EXP_REPORT_MD5
+Checks: report.json report_md5 == EXP_REPORT_MD5 (P5.0 value, unchanged); the three new files deterministic across runs and == expected;
+no personal name ('Julius') in any output; footer last in md and as the last comment line of each csv; the unpriced-NFT line in md (even
+at 0); 'Gas with no trade' / 'Spends' / 'Gotchis and portals' copy; rows.csv data rows == engine lots + disposals; every citation cell
+filled (never blank), unpriced rows say 'unpriced: <reason>', no price field is 0; priced rows cite tx_hash, block, price_source and a
+basescan link; header-only reqlog."""
+import csv, hashlib, json, os, sys
+from decimal import Decimal
+sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
+from cryptopnl import report as R
+
+chain, d1, d2, reqlog = int(sys.argv[1]), sys.argv[2], sys.argv[3], sys.argv[4]
+expected = {"assets.csv": sys.argv[5], "rows.csv": sys.argv[6], "report.md": sys.argv[7]}
+expected_report = sys.argv[8]
+personal = "jul" + "ius"
+fails = []
+def gate(name, ok, details=""):
+    print(f"{'OK  ' if ok else 'FAIL'} {name}" + (f": {details}" if details != "" else ""))
+    if not ok: fails.append(name)
+def digest(path):
+    with open(path, "rb") as f: return hashlib.md5(f.read()).hexdigest()
+def read_csv(path):
+    with open(path, newline="", encoding="utf-8") as f: rows = list(csv.reader(f))
+    return rows[0], [r for r in rows[1:] if not (r and r[0].startswith("#"))], rows[-1]
+def text(path):
+    with open(path, encoding="utf-8") as f: return f.read()
+def is_num(s):
+    try: Decimal(s); return True
+    except Exception: return False
+
+j1 = json.load(open(os.path.join(d1, "report.json"))); j2 = json.load(open(os.path.join(d2, "report.json")))
+gate("report.json report_md5 == EXP_REPORT_MD5 (both runs)", j1["report_md5"] == expected_report and j2["report_md5"] == expected_report,
+     f"{j1['report_md5']} / {j2['report_md5']}")
+gate("report.json content stable except generated_at", {k: v for k, v in j1.items() if k != "generated_at"} == {k: v for k, v in j2.items() if k != "generated_at"})
+gate("report engine md5 / lots / disposals stable", j1["engine"] == j2["engine"], j1["engine"]["engine_md5"])
+for v in R.VARIANTS:
+    gate(f"per-asset sums equal totals [{v}]", j1["checks"][f"per_asset_sums_equal_totals_{v}"]["ok"])
+gate("report residual within SUM_TOL", abs(Decimal(j1["reconciliation"]["total_residual"])) <= R.SUM_TOL, j1["reconciliation"]["total_residual"])
+gate("no 0 price in report.json", not j1["checks"]["zero_price_fields"])
+
+for filename, exp in expected.items():
+    h1, h2 = digest(os.path.join(d1, filename)), digest(os.path.join(d2, filename))
+    gate(f"{filename} md5 == expected (both runs)", h1 == h2 == exp, f"{h1} / {h2} expected {exp}")
+
+for n, directory in enumerate((d1, d2), start=1):
+    for fn in ("assets.csv", "rows.csv", "report.md", "report.json"):
+        gate(f"run {n} {fn} has no personal name", personal not in text(os.path.join(directory, fn)).lower())
+    md = text(os.path.join(directory, "report.md"))
+    gate(f"run {n} md footer is the last line", md.endswith(R.DISCLAIMER + "\n"))
+    gate(f"run {n} md has the unpriced-NFT line", j1["nfts"]["line"] in md, j1["nfts"]["line"])
+    gate(f"run {n} md copy: Gas with no trade / Spends / Gotchis and portals / user_default",
+         all(s in md for s in ("Gas with no trade", "Spends", "Gotchis and portals", "user_default")))
+    for fn in ("assets.csv", "rows.csv"):
+        lines = text(os.path.join(directory, fn)).splitlines()
+        gate(f"run {n} {fn} footer is the last comment line", lines[-1] == "# " + R.DISCLAIMER)
+    # rows.csv citations
+    header, rows, _ = read_csv(os.path.join(directory, "rows.csv"))
+    ix = {c: i for i, c in enumerate(header)}
+    lots = sum(r[0] == "lot" for r in rows); disps = sum(r[0] == "disposal" for r in rows)
+    gate(f"run {n} rows.csv count == engine lots + disposals", lots == j1["engine"]["lots"] and disps == j1["engine"]["disposals"]
+         and len(rows) == lots + disps, f"{lots} lots + {disps} disposals = {len(rows)}")
+    blank = [(r[0], header[i]) for r in rows for i, v in enumerate(r) if v.strip() == ""]
+    unpriced_bad = [r for r in rows if r[ix["price_usdc"]].startswith("unpriced:") and len(r[ix["price_usdc"]].split(":", 1)[1].strip()) == 0]
+    zero = [r for r in rows if is_num(r[ix["price_usdc"]]) and Decimal(r[ix["price_usdc"]]) == 0]
+    missing = [r for r in rows if not r[ix["price_usdc"]].startswith("unpriced:") and not (
+        r[ix["tx_hash"]].startswith("0x") and r[ix["block"]].isdigit() and r[ix["price_source"]] and r[ix["basescan"]].startswith("https://basescan.org/tx/"))]
+    gate(f"run {n} rows.csv: no blank cell, unpriced has a reason, no 0 price, priced rows cited",
+         not blank and not unpriced_bad and not zero and not missing,
+         f"blank {len(blank)}, unpriced w/o reason {len(unpriced_bad)}, zero price {len(zero)}, priced w/o citation {len(missing)}")
+    ah, arows, _ = read_csv(os.path.join(directory, "assets.csv"))
+    ai = {c: i for i, c in enumerate(ah)}
+    blank = [(r[0], ah[i]) for r in arows for i, v in enumerate(r) if v.strip() == ""]
+    m = ai["mark_price_usdc"]
+    zero = [r for r in arows if is_num(r[m]) and Decimal(r[m]) == 0]
+    unp_bad = [r for r in arows if r[m].startswith("unpriced:") and len(r[m].split(":", 1)[1].strip()) == 0]
+    priced_bad = [r for r in arows if is_num(r[m]) and not (r[ai["mark_price_source"]].startswith("p3_mark:") and r[ai["block"]].isdigit())]
+    ids = [int(r[ai["asset_id"]]) for r in arows]
+    rep_ids = sorted({int(x["asset_id"]) for v in R.VARIANTS for x in j1["assets"][v]})
+    gate(f"run {n} assets.csv: one row per report asset, no blank cell, no 0 mark, priced marks cite p3_mark source@block",
+         ids == rep_ids and not blank and not zero and not unp_bad and not priced_bad,
+         f"{len(ids)} asset rows (report {len(rep_ids)}), blank {len(blank)}, zero {len(zero)}, unpriced w/o reason {len(unp_bad)}, priced w/o source {len(priced_bad)}")
+lines = [x for x in open(reqlog, encoding="utf-8") if x.strip()]
+gate("header-only reqlog (0 RPC, 0 HyperSync)", bool(lines) and all(x.startswith("#") for x in lines), f"{len(lines)} line(s)")
+if fails: print("P5.1 CHECKS FAIL: " + "; ".join(fails)); sys.exit(1)
+print("P5.1 CHECKS PASS")

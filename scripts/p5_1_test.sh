@@ -1,0 +1,51 @@
+#!/usr/bin/env bash
+# P5.1 gated run (files and citations; architect's revised P5 plan). ONE run, offline: no RPC, no HyperSync. Writes only to a scratch COPY.
+#   EXP_LEDGER_MD5_V2=... EXP_LEDGER_ROWS=1647 EXP_LEDGER_MD5_V2_VALUED=... EXP_ENGINE_MD5=... EXP_REPORT_MD5=... \
+#   EXP_ASSETS_CSV_MD5=... EXP_ROWS_CSV_MD5=... EXP_REPORT_MD_MD5=... \
+#   scripts/with_ledger_pg.sh scripts/p5_1_test.sh 8453 cryptopnl_p41_base cryptopnl_p4_5_1_run
+# 1 P4 gates unchanged (scripts/p4_test.sh SRC -> fresh COPY DST, name cryptopnl_p4_*); ledger v2 / v2_valued / rows are printed by it.
+# 2 `cryptopnl report --no-snapshot-upsert` twice on the copy at the P4 gate block (report.json + assets.csv + rows.csv + report.md).
+# 3 scripts/p5_1_check.py over both runs. 4 header-only NET_REQLOG. 5 the copy is dropped by exact name (KEEP_DST=1 keeps it).
+# Evidence: docs/evidence/p5_1_*.
+set -euo pipefail
+C=$1; SRC=$2; DST=$3; PY=${PY:-.venv/bin/python}; cd "$(dirname "$0")/.."
+EXP_ENGINE=${EXP_ENGINE_MD5:?set EXP_ENGINE_MD5}
+EXP_REPORT=${EXP_REPORT_MD5:?set EXP_REPORT_MD5}
+EXP_ASSETS=${EXP_ASSETS_CSV_MD5:?set EXP_ASSETS_CSV_MD5}
+EXP_ROWS=${EXP_ROWS_CSV_MD5:?set EXP_ROWS_CSV_MD5}
+EXP_MD=${EXP_REPORT_MD_MD5:?set EXP_REPORT_MD_MD5}
+: "${EXP_LEDGER_MD5_V2:?set EXP_LEDGER_MD5_V2}" "${EXP_LEDGER_MD5_V2_VALUED:?set EXP_LEDGER_MD5_V2_VALUED}" "${EXP_LEDGER_ROWS:?set EXP_LEDGER_ROWS}"
+case "$DST" in cryptopnl_p4_5_1_*) ;; *) echo "FAIL: target DB must be named cryptopnl_p4_5_1_* (a scratch copy), got $DST"; exit 2;; esac
+[ "$SRC" != "$DST" ] || { echo "FAIL: source == target"; exit 2; }
+E=docs/evidence; OUT=logs/p5_1; mkdir -p "$E" "$OUT"; T0=$(date +%s); fail() { echo "P5.1 FAIL: $*"; exit 1; }
+RL=$E/p5_1_reqlog.txt
+printf '# NET_REQLOG: P5.1 gated run (p4_test + report files x2); %s %s -> %s (%s). No request lines means 0 RPC and 0 HyperSync.\n' "$C" "$SRC" "$DST" "$(date -u +%Y-%m-%dT%H:%MZ)" > "$RL"
+export NET_REQLOG="$PWD/$RL"
+j() { $PY -c "import json,sys; d=json.load(open(sys.argv[1])); print(eval(sys.argv[2], {'d': d}))" "$@"; }
+h() { $PY -c "import hashlib,sys;print(hashlib.md5(open(sys.argv[1],'rb').read()).hexdigest())" "$1"; }
+echo "== 1 P4 gates (scripts/p4_test.sh $C $SRC $DST)"
+rc=0; scripts/p4_test.sh "$C" "$SRC" "$DST" || rc=$?
+[ "$rc" = 0 ] || fail "p4_test rc $rc"
+m=$(j "$E/p4_rebuild_$C.json" "d['engine_md5']"); [ "$m" = "$EXP_ENGINE" ] || fail "engine md5 $m != EXP_ENGINE_MD5 $EXP_ENGINE"
+r=$(j "$E/p4_reconcile_$C.json" "d['reconciliation']['total']['residual']"); [ "$r" = 0 ] || fail "P4 residual $r (must be exactly 0)"
+B=${GATE_BLOCK:-$(j "$E/p4_reconcile_$C.json" "d['as_of_block']")}
+grep -E "^ledger_rows=|^ledger_md5_v2" "$E/p4_ledger_md5_$C.txt" || true
+echo "engine md5 $m == EXP_ENGINE_MD5; P4 residual $r; gate block $B"
+echo "== 2 report files x2 at block $B on $DST (--no-snapshot-upsert)"
+SNAPQ="SELECT count(*), md5(coalesce(string_agg(concat_ws('|', wallet_group, asset_id, as_of_block, variant, qty, cost_basis_usdc, mark_price_usdc, mark_source, market_value_usdc, realized_pnl_usdc, unrealized_pnl_usdc, pending_lots, pending_disposals), ',' ORDER BY asset_id, variant), '')) FROM pnl_snapshot"
+snap_before=$(psql -Atq -d "$DST" -c "$SNAPQ")
+for n in 1 2; do
+  rm -rf "$OUT/run$n"
+  CRYPTOPNL_DSN="dbname=$DST" $PY -m cryptopnl report --chain "$C" --as-of "$B" --expect-engine-md5 "$EXP_ENGINE" --no-snapshot-upsert --out "$OUT/run$n" > "$OUT/run$n.txt" 2> "$OUT/run$n.err" || fail "report run $n (see $OUT/run$n.err)"
+  tail -1 "$OUT/run$n.txt"; grep '^STATS ' "$OUT/run$n.err" || true
+done
+snap_after=$(psql -Atq -d "$DST" -c "$SNAPQ")
+[ "$snap_before" = "$snap_after" ] || fail "pnl_snapshot changed on the copy ($snap_before -> $snap_after)"
+echo "pnl_snapshot on the copy unchanged by --no-snapshot-upsert: $snap_after"
+echo "== 3 checks"
+CRYPTOPNL_DSN="dbname=$DST" $PY scripts/p5_1_check.py "$C" "$OUT/run1" "$OUT/run2" "$RL" "$EXP_ASSETS" "$EXP_ROWS" "$EXP_MD" "$EXP_REPORT" | tee "$E/p5_1_checks_$C.txt" || fail "checks"
+for f in report.json assets.csv rows.csv report.md; do cp "$OUT/run1/$f" "$E/p5_1_${f%.*}_$C.${f##*.}"; done
+cp "$OUT/run1.txt" "$E/p5_1_report_run1_$C.txt"; cp "$OUT/run2.txt" "$E/p5_1_report_run2_$C.txt"
+echo "== 4 cleanup"
+if [ "${KEEP_DST:-0}" = 1 ]; then echo "kept $DST (KEEP_DST=1)"; else dropdb "$DST"; echo "dropped $DST"; fi
+echo "P5.1 PASS chain $C report_md5 $(j "$E/p5_1_report_$C.json" "d['report_md5']") assets $(h "$E/p5_1_assets_$C.csv") rows $(h "$E/p5_1_rows_$C.csv") md $(h "$E/p5_1_report_$C.md") ($(( $(date +%s) - T0 )) s)"

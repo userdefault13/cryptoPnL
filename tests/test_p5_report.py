@@ -185,7 +185,7 @@ if T is not None:
                 with self.assertRaises(R.EngineMismatch): R.run(self.c, T.C, 6, td, expected_engine_md5="0" * 32)
                 self.assertEqual(os.listdir(td), []); self.assertEqual(self._count(), 0)
                 d, summ = R.run(self.c, T.C, 6, td)
-                self.assertGreater(self._count(), 0); self.assertEqual(os.listdir(td), ["report.json"])
+                self.assertGreater(self._count(), 0); self.assertEqual(sorted(os.listdir(td)), ["assets.csv", "report.json", "report.md", "rows.csv"])   # P5.1 adds the three sidecars
         def test_report_records_stored_vs_replay_engine_md5(self):
             rows, mk, pol = self.setup_engine()
             d, _ = R.run(self.c, T.C, 6, None, write_snapshot=False)
