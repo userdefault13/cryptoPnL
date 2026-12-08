@@ -317,9 +317,11 @@ def human_lines(d):
     for v in VARIANTS: out.append(f"[{v}] Net incl. income and expenses: {L['net_incl_income_and_expenses_usdc'][v]} USDC")
     for v in VARIANTS:
         t = d["totals"][v]
-        if "unmarked_open_basis_usdc" in t:
-            names = ", ".join(f"{x['symbol']} (asset {x['asset_id']})" for x in t["unmarked_assets"]) or "none"
-            out.append(f"[{v}] Unmarked open basis (not in open basis): {t['unmarked_open_basis_usdc']} USDC, {t['unmarked_count']} assets: {names}")
+        if "excluded_open_basis_usdc" not in t: continue   # a report dict built without citations (build() alone)
+        for reason in EXCL_REASONS:   # one line per reason, fixed order (ruling at 2cd2daf)
+            x = t["excluded_open_basis_usdc"][reason]
+            names = ", ".join(f"{y['symbol']} (asset {y['asset_id']})" for y in x["assets"]) or "none"
+            out.append(f"[{v}] Excluded open basis, {reason} (not in open basis): {x['basis_usdc']} USDC, {x['count']} assets: {names}")
     out.append(d["nfts"]["line"])
     out.append("  " + ", ".join(f"{x['label']}: {x['held']}" for k in NFT_CATEGORIES for x in [d["nfts"]["by_category"][k]]))   # fixed category order: report.json is stored with sorted keys (pure render)
     m = d["moved_out_not_sold"]
@@ -446,39 +448,72 @@ def citations(chain, as_of, st, rows, assets, cit):
     return lots, disps, marks
 
 
+EXCL_REASONS = ("unmarked", "low_confidence")   # reasons of excluded_open_basis_usdc (ruling on PR #13 at 2cd2daf)
+
+def p3_mark_citation(d, aid):
+    """The citation string of the p3_mark row at as_of, as fifo writes it in mark_source: 'p3_mark:<source>@<as_of>'."""
+    m = d["asset_marks"].get(str(aid))
+    return f"p3_mark:{m['source']}@{d['as_of_block']}" if m and m.get("source") else None
+
 def unmarked_fungible_nulls(d, st):
     """Architect ruling on PR #13 at 2ada881 (2026-12-07), item 3: a fungible asset with no valid p3_mark at as_of (e.g.
     'unpriced: swap_scan_gap') carries null market_value and null unrealized in report.json (and so in assets.csv), not "0".
     cost_basis is null only when no open lot has a known basis; when open resolved lots have a ledger basis, cost_basis is their
     remaining basis (pending lots are counted, never summed, as in fifo.report). report.json only: snapshot_rows() reads
-    fifo.report's by_asset, so pnl_snapshot keeps 0."""
+    fifo.report's by_asset, so pnl_snapshot keeps 0.
+    Architect ruling on PR #13 at 2cd2daf (2026-12-07), items 1-2: in [excl_low], a fungible row whose mark was dropped for low
+    confidence (the p3_mark row is priced with confidence_label 'low'; [all] shows the mark, [excl_low] does not) carries null
+    market_value, unrealized and mark_price, status 'excluded: low_confidence (<source of the p3_mark row>)', and mark_source
+    citing the p3_mark row. cost_basis keeps the real ledger value. [all] is unchanged."""
     known = {}
     for l in st.lots:
         if l.qty <= 0 or l.status == "pending" or l.nft or l.basis is None: continue
         known[str(l.asset)] = known.get(str(l.asset), Decimal(0)) + l.remaining_basis()
+    all_rows = {str(r["asset_id"]): r for r in d["assets"]["all"]}
     for v in VARIANTS:
         for row in d["assets"][v]:
             aid = str(row["asset_id"])
             if row["group"] == "nfts": continue
             m = d["asset_marks"].get(aid)
             unmarked = int(row.get("unmarked_lots") or 0) > 0 and (m is None or m["status"] != "priced")
-            if not unmarked: continue
-            row["market_value"] = None
-            row["unrealized"] = None
-            row["cost_basis"] = _s(known[aid]) if aid in known else None
-            row["status"] = "unpriced: " + ((m or {}).get("reason") or "no valid mark")
-    unmarked_totals(d)
+            if unmarked:
+                row["market_value"] = None
+                row["unrealized"] = None
+                row["cost_basis"] = _s(known[aid]) if aid in known else None
+                row["status"] = "unpriced: " + ((m or {}).get("reason") or "no valid mark")
+                continue
+            a = all_rows.get(aid)
+            low = (v == "excl_low" and m is not None and m["status"] == "priced" and m.get("confidence_label") == fifo.LOW
+                   and row.get("mark_price") is None and a is not None and a.get("mark_price") is not None)
+            if low:
+                row["market_value"] = None
+                row["unrealized"] = None
+                row["mark_price"] = None
+                row["mark_source"] = p3_mark_citation(d, aid) or a.get("mark_source")
+                row["cost_basis"] = _s(known[aid]) if aid in known else None
+                row["status"] = f"excluded: low_confidence ({m.get('source') or m.get('reason') or 'no source recorded'})"
+    excluded_totals(d)
 
-def unmarked_totals(d):
-    """Architect ruling on PR #13 at fb92412 (2026-12-07): report.json totals[v] gets unmarked_open_basis_usdc (the known ledger basis
-    shown on the unmarked fungible asset rows, which open_basis_usdc leaves out), unmarked_count and unmarked_assets
-    [{asset_id, symbol, cost_basis_usdc, status}], sorted by asset id. report.json only; pnl_snapshot is not touched."""
+def excluded_reason(status):
+    """'unmarked' | 'low_confidence' | None for an asset-row status."""
+    s = status or ""
+    if s.startswith("unpriced:"): return "unmarked"
+    if s.startswith("excluded: low_confidence ("): return "low_confidence"
+    return None
+
+def excluded_totals(d):
+    """Architect ruling on PR #13 at 2cd2daf (2026-12-07), item 3 (replaces unmarked_open_basis_usdc / unmarked_count /
+    unmarked_assets of the ruling at fb92412): totals[v].excluded_open_basis_usdc = {"unmarked": {...}, "low_confidence": {...}},
+    each with basis_usdc (the known ledger basis shown on those asset rows, which open_basis_usdc leaves out), count and assets
+    [{asset_id, symbol}] sorted by asset id. report.json only; pnl_snapshot is not touched."""
     for v in VARIANTS:
-        rows = [r for r in d["assets"][v] if r["group"] != "nfts" and (r.get("status") or "").startswith("unpriced:")]
-        lst = [{"asset_id": r["asset_id"], "symbol": asset_symbol(d["chain_id"], r.get("symbol"), r.get("standard"), r.get("contract"),
-                                                                   r.get("token_id"), r["asset_id"]),
-                "cost_basis_usdc": r["cost_basis"], "status": r["status"]} for r in sorted(rows, key=lambda r: int(r["asset_id"]))]
-        t = d["totals"][v]
-        t["unmarked_open_basis_usdc"] = _s(sum((Decimal(x["cost_basis_usdc"]) for x in lst if x["cost_basis_usdc"] is not None), Decimal(0)))
-        t["unmarked_count"] = len(lst)
-        t["unmarked_assets"] = lst
+        out = {}
+        for reason in EXCL_REASONS:
+            rows = sorted((r for r in d["assets"][v] if r["group"] != "nfts" and excluded_reason(r.get("status")) == reason),
+                          key=lambda r: int(r["asset_id"]))
+            out[reason] = {"basis_usdc": _s(sum((Decimal(r["cost_basis"]) for r in rows if r["cost_basis"] is not None), Decimal(0))),
+                           "count": len(rows),
+                           "assets": [{"asset_id": r["asset_id"], "symbol": asset_symbol(d["chain_id"], r.get("symbol"), r.get("standard"),
+                                                                                        r.get("contract"), r.get("token_id"), r["asset_id"])}
+                                      for r in rows]}
+        d["totals"][v]["excluded_open_basis_usdc"] = out

@@ -107,6 +107,8 @@ def assets_from_report(d):
                 rec[f"{variant}_{f}"] = _s(v)
             if nft: vst = ST_EXCLUDED_NFT
             elif mstat and src is not None and src.get("market_value") in (None, "0") and int(src.get("unmarked_lots") or 0) > 0: vst = mstat
+            # ruling on PR #13 at 2cd2daf: the variant row's own status (e.g. 'excluded: low_confidence (<p3_mark source>)')
+            if not vst and src is not None and src.get("status"): vst = src["status"]
             rec[f"{variant}_value_status"] = vst
         out.append({k: _s(v) for k, v in rec.items()})
     return out
@@ -145,7 +147,7 @@ def build_markdown(d):
                 vals = [a.get(f"{v}_{f}", "") for f in ASSET_FIELDS]
                 if a[f"{v}_value_status"]:
                     for i, f in enumerate(ASSET_FIELDS):
-                        if f in ("cost_basis", "market_value", "unrealized") and vals[i] == "": vals[i] = a[f"{v}_value_status"]
+                        if f in ("cost_basis", "market_value", "unrealized", "mark_price") and vals[i] == "": vals[i] = a[f"{v}_value_status"]
                 body.append([name, v] + vals + [a[f"{v}_value_status"]])
     lines += _table(cols, body)
     m = d["moved_out_not_sold"]
@@ -180,13 +182,15 @@ def build_markdown(d):
     return "\n".join(lines) + "\n"
 
 def unmarked_footer_lines(d):
-    """Comment lines (before the disclaimer footer) with the unmarked open basis totals (ruling on PR #13 at fb92412)."""
+    """Comment lines (before the disclaimer footer), one per variant and exclusion reason, with the excluded open basis breakdown
+    excluded_open_basis_usdc (ruling on PR #13 at 2cd2daf)."""
     out = []
     for v in report.VARIANTS:
-        t = d["totals"][v]
-        if "unmarked_open_basis_usdc" not in t: continue
-        names = "; ".join(f"{x['asset_id']} {x['symbol']} {x['cost_basis_usdc'] if x['cost_basis_usdc'] is not None else x['status']}" for x in t["unmarked_assets"]) or "none"
-        out.append(f"# [{v}] unmarked_open_basis_usdc {t['unmarked_open_basis_usdc']} unmarked_count {t['unmarked_count']} unmarked_assets: {names}")
+        if "excluded_open_basis_usdc" not in d["totals"][v]: continue
+        for reason in report.EXCL_REASONS:   # fixed order, independent of JSON key order
+            x = d["totals"][v]["excluded_open_basis_usdc"][reason]
+            names = "; ".join(f"{y['asset_id']} {y['symbol']}" for y in x["assets"]) or "none"
+            out.append(f"# [{v}] excluded_open_basis_usdc.{reason} basis_usdc {x['basis_usdc']} count {x['count']} assets: {names}")
     return out
 
 def _csv_text(columns, rows, footer=()):
