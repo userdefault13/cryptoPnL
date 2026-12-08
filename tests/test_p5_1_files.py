@@ -261,6 +261,37 @@ class Ruling2ada881(unittest.TestCase):
         snap = {(int(r[1]), r[3]): r for r in synthetic_snapshot(st)}     # pnl_snapshot keeps 0 (item 1)
         self.assertEqual(D(snap[(int(UNMARKED), "all")][5]), 0)
 
+
+class RulingFb92412(unittest.TestCase):
+    """Architect ruling on PR #13 at fb92412: unmarked_open_basis_usdc / unmarked_count / unmarked_assets, and the split residuals."""
+    def test_unmarked_totals_field_md_line_and_csv_footer(self):
+        d, st = synthetic(); t = F.render(d)
+        for v in R.VARIANTS:
+            tot = d["totals"][v]
+            self.assertEqual(tot["unmarked_count"], 1)
+            self.assertEqual(tot["unmarked_open_basis_usdc"], "5")
+            self.assertEqual([(x["asset_id"], x["symbol"], x["cost_basis_usdc"], x["status"]) for x in tot["unmarked_assets"]],
+                             [(int(UNMARKED), "KEK", "5", "unpriced: swap_scan_gap")])
+            line = f"[{v}] Unmarked open basis (not in open basis): 5 USDC, 1 assets: KEK (asset {UNMARKED})"
+            self.assertIn(line, t["report.md"])
+            foot = f"# [{v}] unmarked_open_basis_usdc 5 unmarked_count 1 unmarked_assets: {UNMARKED} KEK 5"
+            self.assertIn(foot, t["assets.csv"].splitlines())
+        lines = t["assets.csv"].splitlines()
+        self.assertEqual(lines[-1], "# " + R.DISCLAIMER)           # the disclaimer stays the last comment line
+        self.assertTrue(lines[-2].startswith("# [excl_low] unmarked_open_basis_usdc"))
+
+    def test_split_residuals_zero_and_detect_a_mismatch(self):
+        d, st = synthetic(); t = F.render(d)
+        _, ar, _ = K.parse(t["assets.csv"])
+        for assets in (None, ar):
+            res = K.split_residuals(d, assets)
+            self.assertEqual(len(res), 8)
+            for k, x in res.items(): self.assertLessEqual(abs(x), R.SUM_TOL, (k, x))
+        bad = json.loads(json.dumps(d)); bad["totals"]["all"]["unmarked_open_basis_usdc"] = "6"
+        res = K.split_residuals(bad)
+        k = "[all] report.json assets unmarked rows cost_basis - totals.all.unmarked_open_basis_usdc"
+        self.assertEqual(res[k], D(-1))
+
 try:
     from tests import test_p4_db as T
 except Exception:
