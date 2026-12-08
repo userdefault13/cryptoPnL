@@ -27,7 +27,11 @@ def state(display_mv="900", nft=True):
     st = fifo.State(); t = lot(1, TOKEN, 3, 30, 1); st.lots.append(t)
     if nft: st.lots.append(lot(2, NFT, 1, 50, 2, nft=True))
     st.lots.append(lot(3, FREE, 1, 0, 3, kind="free_craft", nft=True))      # free craft: basis 0 by rule
-    st.lots.append(lot(4, UNMARKED, 5, 5, 4))                                # fungible token with no valid p3_mark
+    st.lots.append(lot(4, UNMARKED, 5, 5, 4))                                # fungible token with no valid p3_mark, ledger basis 5
+    p = lot(5, TOKEN, 2, 0, 5); p.basis = None; p.status = "pending"; p.pending_reason = "bridge_in"   # pending lot (unknown basis)
+    st.lots.append(p)
+    st.disposals.append(fifo.Disposal(id=3, lot=5, entry=14, block=4, qty=D(1), kind="exit", proceeds=None, proceeds_source=None,
+                                      proceeds_label=None, cost=None, lot_status="pending", display_mv=D(7)))   # pending exit
     t.qty = D(1); t.basis_out = D(20)
     st.disposals.append(fifo.Disposal(id=1, lot=1, entry=11, block=2, qty=D(1), kind="sale", proceeds=D(15), proceeds_source="trade",
                                       proceeds_label="high", cost=D(10)))
@@ -41,12 +45,13 @@ def entries():
         price=None if price is None else D(price), price_source=source, label="high" if price is not None else None, flag=flag)
     return [E(1, 1, 10, source="trade"),                     # trade-priced: no price_point id
             E(2, 1, None, flag="nft_no_trade"), E(3, 1, None, flag="nft_no_trade"), E(4, 1, 1, source="fixture"),
-            E(11, 2, 15, source="fixture"), E(12, 3, 900, source="fixture"), E(13, 3, 3000, source="dex_slot0", log_index=-1)]
+            E(5, 1, None), E(11, 2, 15, source="fixture"), E(12, 3, 900, source="fixture"), E(13, 3, 3000, source="dex_slot0", log_index=-1),
+            E(14, 4, 7, source="fixture")]
 
 def citation():
     ent = lambda pid=None, flag=None, cat="swap": {"ts": TS, "price_id": pid, "flag": flag, "category": cat, "asset_id": 1}
     return {"entries": {1: ent(), 2: ent(flag="nft_no_trade", cat="migration_in"), 3: ent(flag="nft_no_trade", cat="craft"),
-                        4: ent(pid=21), 11: ent(pid=8), 12: ent(pid=9, cat="withdrawal"), 13: ent(pid=30, cat="fee")},
+                        4: ent(pid=21), 5: ent(cat="bridge_in"), 14: ent(pid=11, cat="withdrawal"), 11: ent(pid=8), 12: ent(pid=9, cat="withdrawal"), 13: ent(pid=30, cat="fee")},
             "marks": {"1": {"status": "priced", "price": D(12), "source": "fixture", "confidence_label": "high", "price_id": 42, "reason": None},
                       "4": {"status": "no_valid_mark", "price": None, "source": None, "confidence_label": None, "price_id": None,
                             "reason": "swap_scan_gap"}},
@@ -65,6 +70,7 @@ def synthetic(nft=True):
     st = state(nft=nft); d = build(st)
     lots, disps, marks = R.citations(8453, 5, st, entries(), ASSETS, citation())
     d["lots"], d["disposals"], d["asset_marks"] = lots, disps, marks
+    R.unmarked_fungible_nulls(d, st)
     return json.loads(json.dumps(d, sort_keys=True)), st
 
 def data_rows(text):
@@ -148,7 +154,7 @@ class ReportFilesPure(unittest.TestCase):
     def test_csv_value_columns_sum_to_report_totals(self):
         d, st = synthetic(); t = F.render(d)
         diffs = K.sum_diffs(d, data_rows(t["rows.csv"]), data_rows(t["assets.csv"]))
-        self.assertEqual(len(diffs), 11)
+        self.assertEqual(len(diffs), 13)
         self.assertLessEqual(max(diffs.values()), R.SUM_TOL, diffs)
         bad = json.loads(json.dumps(d)); bad["totals"]["all"]["realized_usdc"] = str(D(bad["totals"]["all"]["realized_usdc"]) + D("0.01"))
         self.assertGreater(max(K.sum_diffs(bad, data_rows(t["rows.csv"]), data_rows(t["assets.csv"])).values()), R.SUM_TOL)
@@ -196,6 +202,65 @@ class ReportFilesPure(unittest.TestCase):
         self.assertNotIn("unpriced: no cost basis", text)
 
 
+# ---- architect ruling on PR #13 at 2ada881 (2026-12-07) ----
+SNAP_FIELDS = ((5, "cost_basis"), (8, "market_value"), (10, "unrealized"))   # snapshot_rows tuple positions
+
+def snapshot_vs_report(d, snap):
+    """-> [(variant, asset_id, field, snapshot value, status)] where report.json is null and the produced snapshot row is 0."""
+    S = {(int(r[1]), r[3]): r for r in snap}
+    out = []
+    for v in R.VARIANTS:
+        for a in d["assets"][v]:
+            s = S.get((int(a["asset_id"]), v))
+            for i, f in SNAP_FIELDS:
+                if a[f] is None and s is not None and s[i] is not None and D(s[i]) == 0:
+                    out.append((v, a["asset_id"], f, s[i], a.get("status")))
+    return out
+
+def synthetic_snapshot(st):
+    mark = lambda a, b, lot=None: None if str(a) == UNMARKED else fifo.Mark(D(12), "p3_mark:fixture@5", "high")
+    return R.snapshot_rows("chain:8453", 5, fifo.report(st, fifo.Policy(nft_mark=R.ExcludeNft(), mark=mark), 5))
+
+class Ruling2ada881(unittest.TestCase):
+    def test_item1_report_null_and_snapshot_zero_only_for_excluded_or_unpriced_assets(self):
+        d, st = synthetic()
+        diffs = snapshot_vs_report(d, synthetic_snapshot(st))
+        self.assertTrue(diffs)
+        for v, aid, f, sv, status in diffs:
+            self.assertTrue(status == "excluded: NFT (D3)" or (status or "").startswith("unpriced:"), (v, aid, f, status))
+        kinds = {x[4] for x in diffs}
+        self.assertIn("excluded: NFT (D3)", kinds); self.assertIn("unpriced: swap_scan_gap", kinds)
+
+    def test_item2_pending_exit_cites_its_pending_lot(self):
+        d, st = synthetic()
+        lots = {l["lot_id"]: l for l in d["lots"]}
+        pe = [x for x in d["disposals"] if x["kind"] == "exit" and x["lot_status"] == "pending"]
+        self.assertEqual(len(pe), 1)
+        for x in pe:
+            self.assertEqual(x["lot_id"], 5)
+            self.assertEqual(lots[x["lot_id"]]["status"], "pending")
+            self.assertEqual((x["cost_usdc"], x["cost_status"]), (None, "unpriced: pending lot"))
+            self.assertEqual(x["realized_status"], "exit: no cost basis by rule")
+        rows = data_rows(F.render(d)["rows.csv"])
+        r = next(r for r in rows if r["row_type"] == "disposal" and r["disposal_id"] == str(pe[0]["disposal_id"]))
+        self.assertEqual((r["lot_id"], r["status"], r["cost_status"]), ("5", "pending", "unpriced: pending lot"))
+        self.assertEqual(next(r for r in rows if r["row_type"] == "lot" and r["lot_id"] == "5")["status"], "pending")
+
+    def test_item3_unmarked_fungible_null_mv_unrealized_known_basis_kept(self):
+        d, st = synthetic(); t = F.render(d)
+        csv_assets = {a["asset_id"]: a for a in data_rows(t["assets.csv"])}
+        for v in R.VARIANTS:
+            kek = next(a for a in d["assets"][v] if str(a["asset_id"]) == UNMARKED)
+            self.assertEqual((kek["market_value"], kek["unrealized"]), (None, None))
+            self.assertEqual(kek["cost_basis"], "5")                       # the open resolved lot has a ledger basis of 5
+            self.assertEqual(kek["status"], "unpriced: swap_scan_gap")
+            c = csv_assets[UNMARKED]
+            self.assertEqual((c[f"{v}_market_value"], c[f"{v}_unrealized"]), ("", ""))
+            self.assertEqual(c[f"{v}_cost_basis"], "5")
+            self.assertEqual(c[f"{v}_value_status"], "unpriced: swap_scan_gap")
+        snap = {(int(r[1]), r[3]): r for r in synthetic_snapshot(st)}     # pnl_snapshot keeps 0 (item 1)
+        self.assertEqual(D(snap[(int(UNMARKED), "all")][5]), 0)
+
 try:
     from tests import test_p4_db as T
 except Exception:
@@ -225,6 +290,9 @@ if T is not None:
                 self.assertNotIn(PERSONAL, open(os.path.join(td, "report.md"), encoding="utf-8").read().lower())
                 t = {n: open(os.path.join(td, n), encoding="utf-8").read() for n in ("rows.csv", "assets.csv")}
                 self.assertLessEqual(max(K.sum_diffs(d, data_rows(t["rows.csv"]), data_rows(t["assets.csv"])).values()), R.SUM_TOL)
+            d2, snap = R.compute(self.c, T.C, 6)          # read-only: produced pnl_snapshot rows vs report.json (ruling item 1)
+            for v, aid, f, sv, status in snapshot_vs_report(d2, snap):
+                self.assertTrue(status == "excluded: NFT (D3)" or (status or "").startswith("unpriced:"), (v, aid, f, status))
             with tempfile.TemporaryDirectory() as td:
                 with self.assertRaises(R.EngineMismatch):
                     R.run(self.c, T.C, 6, td, write_snapshot=False, expected_engine_md5="0" * 32)
