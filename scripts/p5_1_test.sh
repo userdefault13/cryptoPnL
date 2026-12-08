@@ -46,6 +46,15 @@ echo "== 3 checks"
 CRYPTOPNL_DSN="dbname=$DST" $PY scripts/p5_1_check.py "$C" "$OUT/run1" "$OUT/run2" "$RL" "$EXP_ASSETS" "$EXP_ROWS" "$EXP_MD" "$EXP_REPORT" | tee "$E/p5_1_checks_$C.txt" || fail "checks"
 for f in report.json assets.csv rows.csv report.md; do cp "$OUT/run1/$f" "$E/p5_1_${f%.*}_$C.${f##*.}"; done
 cp "$OUT/run1.txt" "$E/p5_1_report_run1_$C.txt"; cp "$OUT/run2.txt" "$E/p5_1_report_run2_$C.txt"
+echo "== 3b p5_0_check and seed_rank on the copy (read-only)"
+rc50=0; CRYPTOPNL_DSN="dbname=$DST" $PY scripts/p5_0_check.py "$C" "$OUT/run1" "$OUT/run2" "$RL" > "$E/p5_1_p5_0_checks_$C.txt" 2>&1 || rc50=$?
+echo "p5_0_check exit code $rc50: $(grep -E 'CHECKS (PASS|FAIL)' "$E/p5_1_p5_0_checks_$C.txt" | tail -1)"
+src=0; CRYPTOPNL_DSN="dbname=$DST" $PY scripts/p4_2_seed_rank_check.py "$C" --out "$E/p5_1_seed_rank_check_$C.json" > "$OUT/seed_rank.txt" 2>&1 || src=$?
+echo "seed_rank exit code $src"
+echo "== 3c evidence summary"
+P5_1_GATED_RUN=1 $PY scripts/p5_1_evidence.py "$C" "$DST" "$OUT/run1" "$OUT/run2" "$E/p4_ledger_md5_${C}_copy.txt" "$E/p4_rebuild_$C.json" "$E/p4_reconcile_$C.json" \
+  "$snap_before" "$snap_after" "$E/p5_1_seed_rank_check_$C.json" "$src" "$E/p5_1_p5_0_checks_$C.txt" "$E/p5_1_checks_$C.txt" "${OLD_EXP_REPORT_MD5:-ea6ce938}" \
+  | tee "$E/p5_1_evidence_summary_$C.txt"
 echo "== 4 cleanup"
 if [ "${KEEP_DST:-0}" = 1 ]; then echo "kept $DST (KEEP_DST=1)"; else dropdb "$DST"; echo "dropped $DST"; fi
 echo "P5.1 PASS chain $C report_md5 $(j "$E/p5_1_report_$C.json" "d['report_md5']") assets $(h "$E/p5_1_assets_$C.csv") rows $(h "$E/p5_1_rows_$C.csv") md $(h "$E/p5_1_report_$C.md") ($(( $(date +%s) - T0 )) s)"
