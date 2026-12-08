@@ -6,9 +6,11 @@ import os
 import re
 import threading
 import unittest
+from decimal import Decimal, ROUND_HALF_EVEN
 
 from cryptopnl import report, report_files, ui_pages
 from cryptopnl.ui import BindRefused, FileSource, make_server, validate_bind, validate_port
+from tests.test_p5_1_files import synthetic_both_reasons
 
 
 REPORT_PATH = os.path.join(os.path.dirname(__file__), "..", "docs", "evidence", "p5_1_report_8453.json")
@@ -102,6 +104,85 @@ class PurePages(unittest.TestCase):
         self.assertNotIn("import psycopg", source)
         self.assertNotIn("cryptopnl.db", source)
 
+    def test_formatting_helpers(self):
+        self.assertEqual(ui_pages.fmt_usdc("1234.5"), "1,234.50")
+        self.assertEqual(ui_pages.fmt_usdc("-0.004"), "0.00")
+        self.assertEqual(ui_pages.fmt_usdc_signed("1234.5"), "+1,234.50")
+        self.assertEqual(ui_pages.fmt_usdc_signed("-1.005"), "-1.00")
+        self.assertEqual(ui_pages.fmt_usdc_signed("0"), "0.00")
+        self.assertEqual(ui_pages.fmt_price("123456789.1234567"), "123,457,000")
+        self.assertEqual(ui_pages.fmt_price("0.000000123456789"), "0.000000123457")
+        self.assertEqual(ui_pages.fmt_qty("1234.56789"), "1,234.5679")
+        self.assertEqual(ui_pages.fmt_qty("0.000000123456789"), "0.000000123457")
+        self.assertEqual(ui_pages.fmt_qty("999999999999999999999999"), "999,999,999,999,999,999,999,999")
+        self.assertEqual(ui_pages.fmt_qty("3"), "3")
+        self.assertNotRegex(ui_pages.fmt_price("1e-100"), r"[eE][+-]?\d")
+
+    def test_hash_and_explorer_links_are_allowlisted(self):
+        self.assertEqual(ui_pages.short_hash("0x1234abcdef5678"), "0x1234…5678")
+        self.assertEqual(ui_pages.short_hash("short-value"), "short-value")
+        linked = ui_pages.link_tx("0x" + "a" * 64, "https://basescan.org/tx/0x" + "a" * 64)
+        self.assertIn('<a class="mono"', linked)
+        self.assertIn('title="0x' + "a" * 64 + '"', linked)
+        self.assertNotIn("<a ", ui_pages.link_tx("0x" + "a" * 64, "https://elsewhere.example/tx"))
+        address = "0x" + "a1" * 20
+        self.assertIn("https://basescan.org/address/" + address, ui_pages.link_addr(address))
+        self.assertNotIn("<a ", ui_pages.link_addr("0x123"))
+        self.assertEqual(ui_pages.dash(), '<span class="muted">—</span>')
+        self.assertIn('title="exact: -1"', ui_pages.pnl("-1"))
+        self.assertIn('class="pnl neg"', ui_pages.pnl("-1"))
+
+    def test_overview_cards_format_report_values_and_keep_exact_values(self):
+        _, body = self.page("/")
+        keys = ("open_basis_usdc", "market_value_usdc", "realized_usdc", "unrealized_usdc", "total_usdc")
+        expected_cards = []
+        for variant in report.VARIANTS:
+            for key in keys:
+                exact = REPORT["totals"][variant][key]
+                formatted = ui_pages.fmt_usdc_signed(exact) if key in ("realized_usdc", "unrealized_usdc", "total_usdc") else ui_pages.fmt_usdc(exact)
+                expected_cards.append(formatted)
+                self.assertIn('title="exact: {}"'.format(exact), body)
+        displayed_cards = re.findall(r'<div class="amount"><span[^>]*>(.*?)</span><span class="unit">USDC</span>', body)
+        self.assertEqual(displayed_cards, expected_cards)
+        self.assertIn("Total PnL (report total_usdc = realized + unrealized)", body)
+
+    def test_missing_mark_and_market_value_use_em_dash(self):
+        d = copy.deepcopy(REPORT)
+        target = next(a for a in d["assets"]["all"] if a.get("group") == "nfts")
+        target["mark_price"] = None
+        target["market_value"] = None
+        _, body = self.page("/assets", "variant=all", d=d)
+        self.assertIn("—", body)
+        self.assertNotIn("<td></td>", body)
+
+    def test_no_external_urls_or_embedded_active_content(self):
+        for path in ("/", "/assets", "/lots", "/sources", "/missing"):
+            _, body = self.page(path)
+            for value in re.findall(r'(?:href|src|action)="([^"]*)"|url\(([^)]*)\)', body, re.I):
+                url = next((part for part in value if part), "").strip("'\" ")
+                if re.match(r"https?://", url):
+                    self.assertTrue(url.startswith("https://basescan.org/"), url)
+            self.assertNotRegex(body, r"(?i)<script\s+src|<link\b|@import|<img\b|<iframe\b|<form\b")
+            for script in re.findall(r"<script\b[^>]*>(.*?)</script>", body, re.I | re.S):
+                self.assertNotRegex(script, r"(?i)fetch\s*\(|XMLHttpRequest|WebSocket|eval\s*\(|innerHTML|http://|https://")
+
+    def test_excluded_reasons_render_for_populated_and_empty_cases(self):
+        d, _ = synthetic_both_reasons()
+        _, body = self.page("/", d=d)
+        self.assertIn("unmarked", body)
+        self.assertIn("low_confidence", body)
+        self.assertIn('class="excluded"', body)
+        self.assertIn('title="exact: 8"', body)
+        self.assertIn("1 assets", body)
+        self.assertIn(">none</p>", body)
+
+    def test_footer_identity_on_success_and_error_pages(self):
+        for path, query in (("/", ""), ("/assets", ""), ("/lots", ""), ("/sources", ""), ("/missing", ""), ("/assets", "variant=bad")):
+            _, body = self.page(path, query)
+            self.assertIn("Not financial or tax advice", body)
+            self.assertIn("user_default", body)
+            self.assertNotIn("julius", body.lower())
+
 
 class BindValidation(unittest.TestCase):
     def test_allowed_ipv4_literals(self):
@@ -171,7 +252,10 @@ class LocalServer(unittest.TestCase):
             self.assertEqual(normalized["cache-control"], "no-store")
             self.assertEqual(normalized["x-content-type-options"], "nosniff")
             self.assertEqual(normalized["content-security-policy"],
-                             "default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'")
+                             "default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; base-uri 'none'; form-action 'none'; connect-src 'none'; img-src 'none'")
+            for directive in ("default-src 'none'", "base-uri 'none'", "form-action 'none'", "connect-src 'none'"):
+                self.assertIn(directive, normalized["content-security-policy"])
+            self.assertNotRegex(normalized["content-security-policy"], r"https?://|\*\s*(?:;|$)")
             self.assertEqual(normalized["referrer-policy"], "no-referrer")
             for method in ("POST", "PUT", "DELETE", "PATCH", "OPTIONS"):
                 with self.subTest(method=method):
