@@ -1,0 +1,43 @@
+== P5.1 evidence summary (actual values)
+engine md5: P4 rebuild evidence file a029e30979832d6024ee06824f2af5b9; report run 1 replay a029e30979832d6024ee06824f2af5b9; run 2 replay a029e30979832d6024ee06824f2af5b9; stored in the DB a029e30979832d6024ee06824f2af5b9; stored differs from replay: False
+ledger v2 md5: eaead37d4a6b3e7e678f5b375cc8b6fd over ledger_rows=1647
+ledger v2_valued md5: 9fb7f563a36e861f1246873abd5e4d7e
+P4 residual: 0 (acceptance PASS, identity_pass True)
+report residual (report policy): run 1 0; run 2 0
+report_md5: old EXP_REPORT_MD5 ea6ce938b256a4667b0a1ede46c77948; new run 1 25b3bd2dc46ee4104d1cead39b65649f; run 2 25b3bd2dc46ee4104d1cead39b65649f; stable across the two runs: True
+split residuals (signed, sum - reference; SUM_TOL 1E-30):
+  [all] report.json assets counted rows cost_basis - totals.all.open_basis_usdc: 0E-48
+  [all] report.json assets unmarked rows cost_basis - totals.all.unmarked_open_basis_usdc: 0E+0
+  [all] report.json assets unmarked rows cost_basis - lots[] basis_remaining_usdc of those assets: 0E+0
+  [excl_low] report.json assets counted rows cost_basis - totals.excl_low.open_basis_usdc: 0E-48
+  [excl_low] report.json assets unmarked rows cost_basis - totals.excl_low.unmarked_open_basis_usdc: 0E+0
+  [excl_low] report.json assets unmarked rows cost_basis - lots[] basis_remaining_usdc of those assets: 0E+0
+  [all] assets.csv counted rows cost_basis - totals.all.open_basis_usdc: 0E-48
+  [all] assets.csv unmarked rows cost_basis - totals.all.unmarked_open_basis_usdc: 0E+0
+  [all] assets.csv unmarked rows cost_basis - lots[] basis_remaining_usdc of those assets: 0E+0
+  [excl_low] assets.csv counted rows cost_basis - totals.excl_low.open_basis_usdc: 0E-48
+  [excl_low] assets.csv unmarked rows cost_basis - totals.excl_low.unmarked_open_basis_usdc: 0E+0
+  [excl_low] assets.csv unmarked rows cost_basis - lots[] basis_remaining_usdc of those assets: 0E+0
+trade-price rows (rows.csv = lots + disposals): 203 = 42 lots + 161 disposals; distinct ledger entries 43
+NFT exclusions [all]: 88 NFT asset rows, status 'excluded: NFT (D3)' on 88, null cost_basis/market_value/unrealized on 88
+NFT exclusions [excl_low]: 88 NFT asset rows, status 'excluded: NFT (D3)' on 88, null cost_basis/market_value/unrealized on 88
+NFT line: 318 NFTs held have no market price at block 52911467 and are left out of unrealized PnL (not valued at 0 or at cost).
+unmarked assets [all]: unmarked_count 0, unmarked_open_basis_usdc 0
+unmarked assets [excl_low]: unmarked_count 0, unmarked_open_basis_usdc 0
+pending exits: 16 of 78 exits; lot_id cites a pending lot on 16
+seed_rank: verdict 'change, no ledger impact', exit code 0
+pnl_snapshot on the copy before report runs: 190|0fef83522f21882414c2c7eadc88bc86
+pnl_snapshot on the copy after report runs:  190|0fef83522f21882414c2c7eadc88bc86
+pnl_snapshot unchanged: True
+p5_0_check: P5.0 CHECKS PASS (46 OK, 0 FAIL)
+p5_1_check: P5.1 CHECKS FAIL: report.json report_md5 == EXP_REPORT_MD5 (both runs); run 1 assets.csv: one row per report asset, blank only with status, NFT rows null + 'excluded: NFT (D3)', no 0 mark, priced marks cite p3_mark source@block; run 2 assets.csv: one row per report asset, blank only with status, NFT rows null + 'excluded: NFT (D3)', no 0 mark, priced marks cite p3_mark source@block (52 OK, 3 FAIL)
+
+== Notes (canonical run 2026-12-07 9:43 PM PT, worktree 8f4572a, scratch copy cryptopnl_p4_5_1_canon of cryptopnl_p41_base)
+- The two "pnl_snapshot" lines above are cryptopnl_p41_base before and after the run (same query): 190 rows, md5 0fef83522f21882414c2c7eadc88bc86 both times.
+- The scratch copy's pnl_snapshot after the run is 190|d6831484d717297034323e300833bc08: p4_test.sh step 6 runs `p4 snapshot --replace-existing-snapshot`
+  twice on the COPY, and that P4 writer values NFT rows that the stored P5 snapshot holds as 0 (16 NFT snapshot rows differ). The copy only; p41_base untouched.
+- p5_1_test.sh stopped at "== 3 checks" (exit 1), so its steps 3b/3c did not run; p5_0_check, seed_rank and this summary were run by hand on the same outputs.
+- p5_1_check FAIL 1: report_md5 25b3bd2d... != the OLD EXP_REPORT_MD5 ea6ce938... passed in (the re-baseline is expected, not applied).
+- p5_1_check FAIL 2: assets.csv blank-rule violations 8 = 4 fungible assets (28 KEK, 39 FUD, 96 FOMO, 97 ALPHA) x (excl_low_mark_price, excl_low_mark_source).
+  On canonical these have a LOW-confidence p3_mark (dex_reserves_thin): priced in [all], left out of [excl_low]. Their excl_low cost_basis, market_value and
+  unrealized are "0" with no status. unmarked_count is 0 in both variants (on the dev copy these 4 were 'unpriced: swap_scan_gap', count 4).

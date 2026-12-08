@@ -222,3 +222,30 @@ upsert prediction using upsert_snapshot's own IS DISTINCT FROM predicate, evalua
 
    The totals (`open_basis_usdc`) still leave unmarked lots out, so the per-asset cost-basis sum check compares the counted rows with the totals and
    compares the unmarked-fungible basis separately with the lots' remaining basis (lots[] now carries `basis_remaining_usdc`).
+
+## P5.1 canonical gate run (PR #13 at 8f4572a, omarchywin :5442, 2026-12-07 9:43 PM PT): FAILED at p5_1_check, no re-baseline
+
+abra unlock-status: `unlock: abra-agent holds the key`. Scratch copy `cryptopnl_p4_5_1_canon` of `cryptopnl_p41_base`; secrets via `scripts/with_ledger_pg.sh` (abra by name).
+Evidence: `docs/evidence/p5_1_*_8453.*` and `docs/evidence/p5_1_evidence_summary_8453.txt`.
+
+| item | canonical value |
+|---|---|
+| engine md5 | a029e30979832d6024ee06824f2af5b9 (stored = replay = P4 rebuild) |
+| ledger v2 / rows / v2_valued | eaead37d4a6b3e7e678f5b375cc8b6fd / 1647 / 9fb7f563a36e861f1246873abd5e4d7e |
+| P4 residual | 0 |
+| report_md5 | old EXP_REPORT_MD5 ea6ce938b256a4667b0a1ede46c77948; new 25b3bd2dc46ee4104d1cead39b65649f (run 1 = run 2) |
+| split residuals | counted vs open_basis 0E-48; unmarked vs unmarked_open_basis_usdc 0E+0; unmarked vs lots[] basis_remaining 0E+0 (both variants, json and csv) |
+| trade-price rows | 203 = 42 lots + 161 disposals (43 ledger entries); dev copy had 184 |
+| NFT exclusions | 88 NFT asset rows per variant, all null + `excluded: NFT (D3)` |
+| unmarked assets | unmarked_count 0, unmarked_open_basis_usdc 0 in both variants; dev copy had 4 |
+| pending exits | 16 of 78 exits, all citing a pending lot; dev copy had 26 |
+| seed_rank | `change, no ledger impact`, exit 0 |
+| pnl_snapshot p41_base | before 190 rows 0fef83522f21882414c2c7eadc88bc86, after the same |
+| p5_0_check | PASS (46 OK, 0 FAIL), split residuals included |
+
+**p5_1_check FAILED** (p5_1_test.sh exit 1):
+1. report_md5 25b3bd2d… != old EXP_REPORT_MD5 ea6ce938… (the expected re-baseline; **EXP_REPORT_MD5 is NOT updated**, pending the architect).
+2. assets.csv: 8 blank-rule violations. In [excl_low], assets 28 KEK, 39 FUD, 96 FOMO and 97 ALPHA have blank `excl_low_mark_price` and
+   `excl_low_mark_source` with no status. On canonical their p3_mark is LOW confidence (`dex_reserves_thin`): priced in [all], excluded from [excl_low].
+   Their excl_low cost_basis, market_value and unrealized are "0" with no status. On the MBP dev copy these four were `unpriced: swap_scan_gap`.
+   **Decision for the architect**: how a low-confidence mark excluded from [excl_low] should be shown (status wording, and whether the "0" values become null).
