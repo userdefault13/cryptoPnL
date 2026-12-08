@@ -10,7 +10,7 @@ File mode uses no database and no abra:
 scripts/p5_2_ui.sh --report-json docs/evidence/p5_1_report_8453.json
 ```
 
-For DB mode, set `CRYPTOPNL_LEDGER_PG_RO_USER` to the provisioned read-only role name. The password must exist in the `cryptoPnL` abra project as `CRYPTOPNL_LEDGER_PG_RO_PASSWORD`. Optional connection overrides are `CRYPTOPNL_UI_PG_HOST`, `CRYPTOPNL_UI_PG_PORT`, and `CRYPTOPNL_UI_PG_DB`. The launcher checks that abra is unlocked and that the key exists; it never unlocks abra.
+For DB mode, the read-only role is `cryptopnl_ledger_ro` (SELECT-only), and the launcher uses it by default. Set `CRYPTOPNL_LEDGER_PG_RO_USER` only to override that role name. The password secret is `CRYPTOPNL_LEDGER_PG_RO_PASSWORD` in the `cryptoPnL` abra project. Optional connection overrides are `CRYPTOPNL_UI_PG_HOST`, `CRYPTOPNL_UI_PG_PORT`, and `CRYPTOPNL_UI_PG_DB`. The launcher checks that abra is unlocked and that the key exists; it never unlocks abra.
 
 ```sh
 scripts/p5_2_ui.sh
@@ -34,7 +34,7 @@ Overview totals and excluded open basis by reason; asset rows from `assets_from_
 
 ## Verified so far
 
-File mode was run on the MBP from `docs/evidence/p5_1_report_8453.json`. DB mode was exercised on an MBP-local scratch copy (NONCANONICAL MBP data, not `cryptopnl_p41_base`) with a SELECT-only local role and `default_transaction_read_only=on`. DB mode against omarchywin `cryptopnl_p41_base` over Tailscale is NOT yet verified; the read-only role, firewall access for TCP 5442 from the MBP, and the abra secret on the MBP are pending.
+File mode was run on the MBP from `docs/evidence/p5_1_report_8453.json`. DB mode was exercised on an MBP-local scratch copy (NONCANONICAL MBP data, not `cryptopnl_p41_base`) with a SELECT-only local role and `default_transaction_read_only=on`. DB mode against omarchywin `cryptopnl_p41_base` over Tailscale is NOT yet verified; Home Infra is still opening TCP 5442 from the MBP. The production connection and abra secret on the MBP have not been verified.
 
 ## Tests and unverified items
 
@@ -44,4 +44,4 @@ Run the UI tests with the existing unit database:
 CRYPTOPNL_DSN=postgresql:///cryptopnl_unit_p52 ENVIO_API_TOKEN=x .venv/bin/python -W ignore -m unittest tests.test_p5_2_ui -v
 ```
 
-The test covers the local file server and DB source using the P4 unit fixture. The production read-only role and secret have not been provisioned or verified, and the Tailscale route to `omarchywin:5442` has not been verified. The UI has not been run against the production ledger.
+The test covers the local file server and DB source using the P4 unit fixture. The production role name is `cryptopnl_ledger_ro` and the password secret name is `CRYPTOPNL_LEDGER_PG_RO_PASSWORD`; production access and secret availability have not been verified. The Tailscale route to `omarchywin:5442` has not been verified. The UI has not been run against the production ledger.

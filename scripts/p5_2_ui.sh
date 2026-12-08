@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # On-demand launcher for the P5.2 read-only UI. Password comes from abra by name and is never printed or put in the DSN.
-# Where it can run today: file mode anywhere; DB mode only where the Tailscale path to omarchywin:5442 is open and the read-only role
-# and secret exist (pending Home Infra CoS and user_default).
+# Where it can run today: file mode anywhere; DB mode only where the Tailscale path to omarchywin:5442 is open and the
+# `cryptopnl_ledger_ro` read-only role and its abra secret exist.
 set -euo pipefail
 
 SCRIPT_DIR=$(cd "$(dirname "$0")" && pwd)
@@ -48,8 +48,11 @@ if [ -n "$REPORT_JSON" ]; then
   exec "$PYTHON" -m cryptopnl.ui "${ARGS[@]}"
 fi
 
-U=${CRYPTOPNL_LEDGER_PG_RO_USER:-}
-[ -n "$U" ] || { echo "p5_2_ui: set CRYPTOPNL_LEDGER_PG_RO_USER before DB mode" >&2; exit 2; }
+if [ "${CRYPTOPNL_LEDGER_PG_RO_USER+x}" = x ] && [ -z "$CRYPTOPNL_LEDGER_PG_RO_USER" ]; then
+  echo "p5_2_ui: CRYPTOPNL_LEDGER_PG_RO_USER is set but empty; unset it or provide a role name" >&2
+  exit 2
+fi
+U=${CRYPTOPNL_LEDGER_PG_RO_USER:-cryptopnl_ledger_ro}
 H=${CRYPTOPNL_UI_PG_HOST:-100.72.80.69}
 P=${CRYPTOPNL_UI_PG_PORT:-5442}
 DB=${CRYPTOPNL_UI_PG_DB:-cryptopnl_p41_base}
