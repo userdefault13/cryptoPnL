@@ -197,3 +197,28 @@ upsert prediction using upsert_snapshot's own IS DISTINCT FROM predicate, evalua
    (lots_md5, policy, state, last_key) match. Ledger v2/v2_valued unchanged; pnl_snapshot still 190 rows `0fef8352…`.
 5. No snapshot upsert. `report --no-snapshot-upsert`: report_md5 `ea6ce938…` = EXP_REPORT_MD5, engine_state stored = replay =
    `a029e309…`, no warning. Read-only upsert prediction: inserted 0, updated 0, deleted 0. Scratch copy dropped by exact name.
+
+## Architect ruling on PR #13 at 2ada881 (2026-12-07)
+
+1. **pnl_snapshot keeps 0 in P5.1.** `snapshot_rows()` and the canonical pnl_snapshot rows are unchanged. In report.json (and assets.csv) the same
+   NFT asset rows carry null for cost_basis, market_value and unrealized with status `excluded: NFT (D3)`, and the unmarked fungible rows carry null
+   market_value and unrealized with status `unpriced: <p3_mark reason>`. So where report.json is null, pnl_snapshot is 0. A test checks that every
+   such asset is an excluded NFT (D3) or an unpriced asset, and nothing else. On the MBP dev copy (as_of 52112861, not canonical) the produced
+   snapshot rows are identical to origin/main's: per variant, 89 NFT rows (null vs 0 on all three fields) and 4 unmarked fungible rows (null vs 0 on
+   market_value and unrealized). The dev copy stores no pnl_snapshot rows, so the 190 stored canonical rows were not compared. **The switch of
+   pnl_snapshot to null comes later, as its own step.**
+2. **Pending exits stay as they are** (cost blank, `unpriced: pending lot`; realized `exit: no cost basis by rule`). Each pending exit's lot_id cites
+   its pending lot; tested. Dev copy: 26 of 26.
+3. **Unmarked fungibles** (status `unpriced: swap_scan_gap`): report.json and assets.csv carry null market_value and unrealized. cost_basis is the
+   remaining basis of the open resolved lots when they have a ledger basis, and null only when no open lot has a known basis. Pending lots stay
+   counted, not summed. Dev copy (not canonical), all 4 keep a basis:
+
+   | asset | symbol | cost_basis kept (USDC) | open resolved lots |
+   |---|---|---|---|
+   | 28 | KEK | 3.0108778640639814726688893774609350742603715046443 | 336 |
+   | 39 | FUD | 3.0094284724010427287823491545582070151928651607029 | 332 |
+   | 96 | FOMO | 3.012354027257942682753051565698224014168708714816 | 331 |
+   | 97 | ALPHA | 3.2844593743166047068805887120113235146571117078266 | 333, 334, 335 |
+
+   The totals (`open_basis_usdc`) still leave unmarked lots out, so the per-asset cost-basis sum check compares the counted rows with the totals and
+   compares the unmarked-fungible basis separately with the lots' remaining basis (lots[] now carries `basis_remaining_usdc`).
