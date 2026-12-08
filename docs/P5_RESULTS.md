@@ -249,3 +249,27 @@ Evidence: `docs/evidence/p5_1_*_8453.*` and `docs/evidence/p5_1_evidence_summary
    `excl_low_mark_source` with no status. On canonical their p3_mark is LOW confidence (`dex_reserves_thin`): priced in [all], excluded from [excl_low].
    Their excl_low cost_basis, market_value and unrealized are "0" with no status. On the MBP dev copy these four were `unpriced: swap_scan_gap`.
    **Decision for the architect**: how a low-confidence mark excluded from [excl_low] should be shown (status wording, and whether the "0" values become null).
+
+## P5.1 architect ruling on PR #13 at 2cd2daf (2026-12-07): built on MBP scratch only
+
+1. **[excl_low] low-confidence rows.** A fungible row whose mark was dropped for low confidence (p3_mark priced, `confidence_label` low; [all] shows
+   the mark, [excl_low] does not) carries null `market_value`, `unrealized` and `mark_price`, status
+   `excluded: low_confidence (<source of the p3_mark row>)`; `mark_source` stays filled and cites the p3_mark row (`p3_mark:<source>@<as_of>`).
+   The variant's value status (`excl_low_value_status`) covers the blank `excl_low_mark_price` cell in the blank-rule check, and report.md shows the
+   status in the Mark, Market value and Unrealized cells. [all] is unchanged.
+2. **cost_basis** on those rows is the real ledger basis (remaining basis of the open resolved lots), as for unmarked fungibles.
+3. **excluded_open_basis_usdc** replaces `unmarked_open_basis_usdc` / `unmarked_count` / `unmarked_assets`:
+   `totals[v].excluded_open_basis_usdc = {"unmarked": {basis_usdc, count, assets[{asset_id, symbol}]}, "low_confidence": {...}}`.
+   One line per variant and reason in the md totals and in the assets.csv footer (fixed order unmarked, low_confidence). The split sum check in
+   p5_0_check and p5_1_check uses the same breakdown; counted rows leave out every excluded row.
+   Simulated on the committed canonical report.json (`docs/evidence/p5_1_report_8453.json`, re-rendered with the new code): [excl_low] unmarked 0,
+   low_confidence 4 (28 KEK, 39 FUD, 96 FOMO, 97 ALPHA); [all] 0 / 0; assets.csv blank-rule violations 0; split residuals within SUM_TOL.
+4. **p4_test** writes its outputs to `$P4_EVIDENCE_DIR` (a temp or scratch directory; unset = a fresh temp directory), never docs/evidence, and
+   refuses a P4_EVIDENCE_DIR under docs/evidence. p5_1_test.sh creates or reuses that directory, passes it on, and fails (recorded) if
+   `git status --porcelain docs/evidence` is not empty after p4_test. p5_0_test.sh reads the p4_test outputs from the same directory.
+   The scratch copy's pnl_snapshot after p4_test step 6 (on the canonical copy 190|d6831484d717297034323e300833bc08 vs p41_base
+   190|0fef83522f21882414c2c7eadc88bc86) is **never checked against anything**: the evidence summary's before/after comparison only shows that
+   the `--no-snapshot-upsert` report runs did not change the copy.
+5. **p5_1_test.sh** records failed checks and keeps going: p5_0_check, seed_rank and the evidence summary run even after an earlier failure; the
+   script exits 1 at the end if anything failed, listing the failures.
+6. EXP_REPORT_MD5 is unchanged; the new value comes from the canonical re-run.

@@ -154,7 +154,7 @@ class ReportFilesPure(unittest.TestCase):
     def test_csv_value_columns_sum_to_report_totals(self):
         d, st = synthetic(); t = F.render(d)
         diffs = K.sum_diffs(d, data_rows(t["rows.csv"]), data_rows(t["assets.csv"]))
-        self.assertEqual(len(diffs), 13)
+        self.assertEqual(len(diffs), 15)   # +2: one excluded-fungibles check per reason (ruling at 2cd2daf)
         self.assertLessEqual(max(diffs.values()), R.SUM_TOL, diffs)
         bad = json.loads(json.dumps(d)); bad["totals"]["all"]["realized_usdc"] = str(D(bad["totals"]["all"]["realized_usdc"]) + D("0.01"))
         self.assertGreater(max(K.sum_diffs(bad, data_rows(t["rows.csv"]), data_rows(t["assets.csv"])).values()), R.SUM_TOL)
@@ -263,33 +263,37 @@ class Ruling2ada881(unittest.TestCase):
 
 
 class RulingFb92412(unittest.TestCase):
-    """Architect ruling on PR #13 at fb92412: unmarked_open_basis_usdc / unmarked_count / unmarked_assets, and the split residuals."""
-    def test_unmarked_totals_field_md_line_and_csv_footer(self):
+    """Architect ruling on PR #13 at fb92412 as replaced by the ruling at 2cd2daf (item 3): excluded_open_basis_usdc broken down by
+    reason (unmarked, low_confidence), one md line and one csv footer line per variant and reason, and the split residuals."""
+    def test_excluded_totals_breakdown_md_lines_and_csv_footer(self):
         d, st = synthetic(); t = F.render(d)
         for v in R.VARIANTS:
             tot = d["totals"][v]
-            self.assertEqual(tot["unmarked_count"], 1)
-            self.assertEqual(tot["unmarked_open_basis_usdc"], "5")
-            self.assertEqual([(x["asset_id"], x["symbol"], x["cost_basis_usdc"], x["status"]) for x in tot["unmarked_assets"]],
-                             [(int(UNMARKED), "KEK", "5", "unpriced: swap_scan_gap")])
-            line = f"[{v}] Unmarked open basis (not in open basis): 5 USDC, 1 assets: KEK (asset {UNMARKED})"
-            self.assertIn(line, t["report.md"])
-            foot = f"# [{v}] unmarked_open_basis_usdc 5 unmarked_count 1 unmarked_assets: {UNMARKED} KEK 5"
-            self.assertIn(foot, t["assets.csv"].splitlines())
+            self.assertNotIn("unmarked_open_basis_usdc", tot); self.assertNotIn("unmarked_count", tot); self.assertNotIn("unmarked_assets", tot)
+            ex = tot["excluded_open_basis_usdc"]
+            self.assertEqual(set(ex), {"unmarked", "low_confidence"})   # report.json is stored with sorted keys
+            self.assertEqual((ex["unmarked"]["count"], ex["unmarked"]["basis_usdc"]), (1, "5"))
+            self.assertEqual(ex["unmarked"]["assets"], [{"asset_id": int(UNMARKED), "symbol": "KEK"}])
+            self.assertEqual(ex["low_confidence"], {"basis_usdc": "0", "count": 0, "assets": []})
+            self.assertIn(f"[{v}] Excluded open basis, unmarked (not in open basis): 5 USDC, 1 assets: KEK (asset {UNMARKED})", t["report.md"])
+            self.assertIn(f"[{v}] Excluded open basis, low_confidence (not in open basis): 0 USDC, 0 assets: none", t["report.md"])
+            lines = t["assets.csv"].splitlines()
+            self.assertIn(f"# [{v}] excluded_open_basis_usdc.unmarked basis_usdc 5 count 1 assets: {UNMARKED} KEK", lines)
+            self.assertIn(f"# [{v}] excluded_open_basis_usdc.low_confidence basis_usdc 0 count 0 assets: none", lines)
         lines = t["assets.csv"].splitlines()
         self.assertEqual(lines[-1], "# " + R.DISCLAIMER)           # the disclaimer stays the last comment line
-        self.assertTrue(lines[-2].startswith("# [excl_low] unmarked_open_basis_usdc"))
+        self.assertTrue(lines[-2].startswith("# [excl_low] excluded_open_basis_usdc.low_confidence"))
 
     def test_split_residuals_zero_and_detect_a_mismatch(self):
         d, st = synthetic(); t = F.render(d)
         _, ar, _ = K.parse(t["assets.csv"])
         for assets in (None, ar):
             res = K.split_residuals(d, assets)
-            self.assertEqual(len(res), 8)
+            self.assertEqual(len(res), 14)   # 2 variants x (counted + 2 reasons x 3)
             for k, x in res.items(): self.assertLessEqual(abs(x), R.SUM_TOL, (k, x))
-        bad = json.loads(json.dumps(d)); bad["totals"]["all"]["unmarked_open_basis_usdc"] = "6"
+        bad = json.loads(json.dumps(d)); bad["totals"]["all"]["excluded_open_basis_usdc"]["unmarked"]["basis_usdc"] = "6"
         res = K.split_residuals(bad)
-        k = "[all] report.json assets unmarked rows cost_basis - totals.all.unmarked_open_basis_usdc"
+        k = "[all] report.json assets unmarked rows cost_basis - totals.all.excluded_open_basis_usdc.unmarked.basis_usdc"
         self.assertEqual(res[k], D(-1))
 
 try:
@@ -331,3 +335,89 @@ if T is not None:
 
 if __name__ == "__main__":
     unittest.main()
+
+
+# ---- architect ruling on PR #13 at 2cd2daf (2026-12-07) ----
+LOWCONF = "5"   # fungible with a priced LOW-confidence p3_mark: priced in [all], dropped from [excl_low]
+LOW_SRC = "thin_pool_fixture"   # the p3_mark source; the status must take it from the p3_mark row, not a constant
+
+def synthetic_both_reasons():
+    """Synthetic fixture with BOTH exclusion reasons: asset 4 UNMARKED (no valid p3_mark) and asset 5 LOWCONF (priced, low)."""
+    st = state(); st.lots.append(lot(6, LOWCONF, 4, 8, 6))
+    assets = {**ASSETS, LOWCONF: ("erc20", "0x" + "d4" * 20, None, "LOWT")}
+    cit = citation()
+    cit["marks"][LOWCONF] = {"status": "priced", "price": D(3), "source": LOW_SRC, "confidence_label": "low", "price_id": 77, "reason": None}
+    def mark(a, b, lot=None):
+        if str(a) == UNMARKED: return None
+        if str(a) == LOWCONF: return fifo.Mark(D(3), f"p3_mark:{LOW_SRC}@5", "low")
+        return fifo.Mark(D(12), "p3_mark:fixture@5", "high")
+    pol = fifo.Policy(nft_mark=R.ExcludeNft(), mark=mark)
+    rep = fifo.report(st, pol, 5); g = fifo.gas(st)
+    chk = {"acceptance": "PASS", "identity_pass": True, "total": {"residual": D(0)}, "failures": [], "tolerance_usdc": D("0.01")}
+    d = R.build(8453, 5, st, pol, entries(), assets, rep, g, fifo.identity(st), chk,
+                {"wallet_group": "chain:8453", "as_of_block_time_utc": "2024-01-01T12:00:00Z"})
+    lots, disps, marks = R.citations(8453, 5, st, entries(), assets, cit)
+    d["lots"], d["disposals"], d["asset_marks"] = lots, disps, marks
+    R.unmarked_fungible_nulls(d, st)
+    return json.loads(json.dumps(d, sort_keys=True)), st
+
+class Ruling2cd2daf(unittest.TestCase):
+    """Architect ruling on PR #13 at 2cd2daf: [excl_low] low-confidence rows null with status; excluded_open_basis_usdc breakdown."""
+    ST = f"excluded: low_confidence ({LOW_SRC})"
+
+    def test_item1_excl_low_low_confidence_row_null_with_status_all_unchanged(self):
+        d, st = synthetic_both_reasons(); t = F.render(d)
+        a = next(x for x in d["assets"]["all"] if str(x["asset_id"]) == LOWCONF)
+        self.assertEqual((a["cost_basis"], a["market_value"], a["unrealized"], a["mark_price"]), ("8", "12", "4", "3"))
+        self.assertIsNone(a["status"])
+        e = next(x for x in d["assets"]["excl_low"] if str(x["asset_id"]) == LOWCONF)
+        self.assertEqual((e["market_value"], e["unrealized"], e["mark_price"]), (None, None, None))
+        self.assertEqual(e["cost_basis"], "8")                                   # item 2: the real ledger basis
+        self.assertEqual(e["status"], self.ST)
+        self.assertEqual(e["mark_source"], f"p3_mark:{LOW_SRC}@5")               # cites the p3_mark row
+        c = next(r for r in data_rows(t["assets.csv"]) if r["asset_id"] == LOWCONF)
+        self.assertEqual((c["excl_low_market_value"], c["excl_low_unrealized"], c["excl_low_mark_price"]), ("", "", ""))
+        self.assertEqual((c["excl_low_cost_basis"], c["excl_low_value_status"], c["excl_low_mark_source"]), ("8", self.ST, f"p3_mark:{LOW_SRC}@5"))
+        self.assertEqual((c["all_market_value"], c["all_value_status"]), ("12", ""))
+        ah, arows, _ = K.parse(t["assets.csv"])
+        self.assertEqual(K.blank_violations(ah, arows, K.assets_status(), K.ASSETS_ALWAYS_NUMERIC), [])
+        # negative: blank the variant status and the blank excl_low mark price becomes a violation
+        bad = [dict(r) for r in arows]
+        next(r for r in bad if r["asset_id"] == LOWCONF)["excl_low_value_status"] = ""
+        self.assertIn("excl_low_mark_price", [b[0] for b in K.blank_violations(ah, bad, K.assets_status(), K.ASSETS_ALWAYS_NUMERIC)])
+        # report.md: the [excl_low] LOWCONF line shows the status instead of blank cells for mark, market value and unrealized
+        md = [l for l in t["report.md"].splitlines() if f"(asset {LOWCONF})" in l and "| excl_low |" in l]
+        self.assertEqual(len(md), 1)
+        cells = [x.strip() for x in md[0].strip("|").split("|")]
+        self.assertEqual(cells[cells.index("excl_low") + 4], self.ST)   # Mark column
+        self.assertEqual(cells.count(self.ST), 4)                        # Mark, Market value, Unrealized, Status
+
+    def test_item3_excluded_breakdown_both_reasons_and_split(self):
+        d, st = synthetic_both_reasons(); t = F.render(d)
+        ex_all, ex_low = d["totals"]["all"]["excluded_open_basis_usdc"], d["totals"]["excl_low"]["excluded_open_basis_usdc"]
+        self.assertEqual((ex_all["unmarked"]["count"], ex_all["low_confidence"]["count"]), (1, 0))
+        self.assertEqual((ex_low["unmarked"]["count"], ex_low["low_confidence"]["count"]), (1, 1))
+        self.assertEqual((ex_low["low_confidence"]["basis_usdc"], ex_low["low_confidence"]["assets"]), ("8", [{"asset_id": int(LOWCONF), "symbol": "LOWT"}]))
+        self.assertIn(f"[excl_low] Excluded open basis, low_confidence (not in open basis): 8 USDC, 1 assets: LOWT (asset {LOWCONF})", t["report.md"])
+        self.assertIn(f"# [excl_low] excluded_open_basis_usdc.low_confidence basis_usdc 8 count 1 assets: {LOWCONF} LOWT", t["assets.csv"].splitlines())
+        _, ar, _ = K.parse(t["assets.csv"])
+        for assets in (None, ar):
+            for k, x in K.split_residuals(d, assets).items(): self.assertLessEqual(abs(x), R.SUM_TOL, (k, x))
+
+    def test_item3_excl_low_counted_market_value_and_unrealized_leave_out_low_confidence(self):
+        d, st = synthetic_both_reasons(); t = F.render(d)
+        _, ar, _ = K.parse(t["assets.csv"])
+        for src, rows in (("json", [{**a, "asset_id": str(a["asset_id"]), "group": a["group"],
+                                     **{f"{v}_{f}": "" if a[f] is None else a[f] for v in R.VARIANTS for f in ("market_value", "unrealized")},
+                                     **{f"{v}_value_status": a.get("status") or "" for v in R.VARIANTS}} for a in d["assets"]["excl_low"]]),
+                          ("csv", ar)):
+            counted = [r for r in rows if not K.excluded_fungible(r, "excl_low")]
+            self.assertNotIn(LOWCONF, {r["asset_id"] for r in counted}, src)
+            self.assertNotIn(UNMARKED, {r["asset_id"] for r in counted}, src)
+            for f, tk in (("market_value", "market_value_usdc"), ("unrealized", "unrealized_usdc")):
+                self.assertLessEqual(abs(K._sum(r[f"excl_low_{f}"] for r in counted) - D(d["totals"]["excl_low"][tk])), R.SUM_TOL, (src, f))
+        # [all] counts the low-confidence asset: its market value 12 and unrealized 4 are in totals.all
+        a_all = [a for a in d["assets"]["all"] if a["group"] != "nfts"]
+        self.assertLessEqual(abs(sum((D(a["market_value"]) for a in a_all if a["market_value"] is not None), D(0)) - D(d["totals"]["all"]["market_value_usdc"])), R.SUM_TOL)
+        self.assertEqual(D(d["totals"]["all"]["market_value_usdc"]) - D(d["totals"]["excl_low"]["market_value_usdc"]), D(12))
+        self.assertEqual(D(d["totals"]["all"]["unrealized_usdc"]) - D(d["totals"]["excl_low"]["unrealized_usdc"]), D(4))
