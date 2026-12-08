@@ -25,7 +25,8 @@ else: print(f"INFO EXP_REPORT_MD5 not set: record {m1}")
 F = (("realized", "realized_usdc"), ("unrealized", "unrealized_usdc"), ("market_value", "market_value_usdc"), ("cost_basis", "open_basis_usdc"))
 for v in R.VARIANTS:
     t = j1["totals"][v]
-    diffs = {tf: abs(sum((Decimal(a[af]) for a in j1["assets"][v]), Decimal(0)) - Decimal(t[tf])) for af, tf in F}
+    # P5.1 (architect pre-review of PR #13): NFT asset rows carry null (status 'excluded: NFT (D3)'); null adds nothing to a sum
+    diffs = {tf: abs(sum((Decimal(a[af]) for a in j1["assets"][v] if a[af] is not None), Decimal(0)) - Decimal(t[tf])) for af, tf in F}
     gate(f"per-asset sums == totals [{v}] (tol {R.SUM_TOL})", all(x <= R.SUM_TOL for x in diffs.values()), {k: format(x, "E") for k, x in diffs.items()})
     h = j1["headline"][v]
     gate(f"headline = realized + unrealized [{v}]", abs(Decimal(h["trading_total_usdc"]) - Decimal(h["trading_realized_usdc"]) - Decimal(h["trading_unrealized_usdc"])) <= R.SUM_TOL
