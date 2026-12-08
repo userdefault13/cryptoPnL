@@ -273,3 +273,29 @@ Evidence: `docs/evidence/p5_1_*_8453.*` and `docs/evidence/p5_1_evidence_summary
 5. **p5_1_test.sh** records failed checks and keeps going: p5_0_check, seed_rank and the evidence summary run even after an earlier failure; the
    script exits 1 at the end if anything failed, listing the failures.
 6. EXP_REPORT_MD5 is unchanged; the new value comes from the canonical re-run.
+
+## P5.1 canonical re-run at 12745ac (omarchywin :5442, 2026-12-07 9:53 PM PT): FAILED, no re-baseline
+
+Step 0: `abra unlock-status` = `unlock: abra-agent holds the key` (unlocked). Scratch copy `cryptopnl_p4_5_1_rerun` of `cryptopnl_p41_base`, run via
+`scripts/with_ledger_pg.sh` (abra by name); p4_test outputs in `/tmp/p51_p4e.JblhfZ` (P4_EVIDENCE_DIR). p41_base was only read.
+
+| # | item | value |
+|---|---|---|
+| 1 | engine / ledger v2 / rows / v2_valued / P4 residual | a029e30979832d6024ee06824f2af5b9 (stored = replay = rebuild) / eaead37d4a6b3e7e678f5b375cc8b6fd / 1647 / 9fb7f563a36e861f1246873abd5e4d7e / 0 |
+| 2 | report_md5 | old EXP ea6ce938…; new f14fb636d260bc849959a28a99badda5, run 1 = run 2 (stable) |
+| 3 | split residuals by reason | all within SUM_TOL (largest 1E-48); [excl_low] unmarked 0, low_confidence 4; [all] 0 / 0 |
+| 4 | counts | trade-price rows 203 = 42 lots + 161 disposals (43 ledger entries); NFT exclusions 88 per variant; excl_low low_confidence 4: 28 KEK 3.013870…, 39 FUD 3.011348…, 96 FOMO 3.016337…, 97 ALPHA 3.288530… (sum 12.330085…), all null MV/unrealized/mark_price, status `excluded: low_confidence (dex_reserves_thin)`, mark_source `p3_mark:dex_reserves_thin@52911467`; pending exits 16 of 78 |
+| 5 | seed_rank | `change, no ledger impact`, exit 0 |
+| 6 | p41_base pnl_snapshot | before 190 rows 0fef83522f21882414c2c7eadc88bc86, after the same |
+| 7 | checks | p5_0_check FAIL: `per-asset sums == totals [excl_low]`, open_basis_usdc off by 12.330085… (the low_confidence basis). p5_1_check FAIL: report_md5 (expected), plus assets.csv 98d03c4b… vs expected 938e3201… and report.md 2cfec3c7… vs expected d6ee235b… (rows.csv unchanged 756796af…). Blank-rule violations 0. |
+
+Failures:
+1. **p5_0_check** `per-asset sums == totals [excl_low]`: that check still leaves out only rows whose status starts with `unpriced:` (unmarked),
+   not the new `excluded: low_confidence (…)` rows. The split residuals by reason pass. Code gap from the ruling at 2cd2daf, item 3.
+2. **Dirty docs/evidence check**: fired on ` M docs/evidence/p5_1_reqlog.txt`, which p5_1_test.sh itself writes (header line, DST name and time)
+   before it calls p4_test. p4_test wrote nothing into docs/evidence (its outputs are in P4_EVIDENCE_DIR; no p4_* evidence file changed).
+3. **assets.csv and report.md md5** changed with the new rendering (expected from the ruling, but not named as expected in the brief). rows.csv did not change.
+4. Continue-after-failure worked: after the dirty check, p4 rc and p5_1_check failures, steps 3b (p5_0_check, seed_rank) and 3c (evidence summary) ran,
+   and the script exited 1 at the end listing 3 failed checks.
+
+EXP_REPORT_MD5 is **not** updated (not everything else passed).

@@ -2311,24 +2311,24 @@
    {
     "asset_id": 28,
     "contract": "0xe52b9170ff4ece4c35e796ffd74b57dec68ca0e5",
-    "cost_basis": "0",
+    "cost_basis": "3.0138700870046547077517187186727679053277639344724",
     "exits": 0,
     "group": "tokens",
     "mark_price": null,
-    "mark_source": null,
-    "market_value": "0",
+    "mark_source": "p3_mark:dex_reserves_thin@52911467",
+    "market_value": null,
     "pending_disposals": 0,
     "pending_lots": 0,
     "qty": "0",
     "qty_held": "113368.44167162502502567",
     "realized": "0",
     "standard": "erc20",
-    "status": null,
+    "status": "excluded: low_confidence (dex_reserves_thin)",
     "symbol": null,
     "token_id": null,
     "unmarked_lots": 0,
     "unpriced_disposals": 0,
-    "unrealized": "0"
+    "unrealized": null
    },
    {
     "asset_id": 35,
@@ -2356,24 +2356,24 @@
    {
     "asset_id": 39,
     "contract": "0x2028b4043e6722ea164946c82fe806c4a43a0ff4",
-    "cost_basis": "0",
+    "cost_basis": "3.0113475294767162378936134701255721717588104690035",
     "exits": 0,
     "group": "tokens",
     "mark_price": null,
-    "mark_source": null,
-    "market_value": "0",
+    "mark_source": "p3_mark:dex_reserves_thin@52911467",
+    "market_value": null,
     "pending_disposals": 0,
     "pending_lots": 0,
     "qty": "0",
     "qty_held": "1245441.959187077688682901",
     "realized": "-0.00785887900460378169348893343035381011611583869046",
     "standard": "erc20",
-    "status": null,
+    "status": "excluded: low_confidence (dex_reserves_thin)",
     "symbol": null,
     "token_id": null,
     "unmarked_lots": 0,
     "unpriced_disposals": 0,
-    "unrealized": "0"
+    "unrealized": null
    },
    {
     "asset_id": 40,
@@ -3321,46 +3321,46 @@
    {
     "asset_id": 96,
     "contract": "0xa32137bfb57d2b6a9fd2956ba4b54741a6d54b58",
-    "cost_basis": "0",
+    "cost_basis": "3.0163368841572651605960029785442201393378799753723",
     "exits": 0,
     "group": "tokens",
     "mark_price": null,
-    "mark_source": null,
-    "market_value": "0",
+    "mark_source": "p3_mark:dex_reserves_thin@52911467",
+    "market_value": null,
     "pending_disposals": 0,
     "pending_lots": 0,
     "qty": "0",
     "qty_held": "418638.062663589051780483",
     "realized": "-0.00832748600923105568135857925533965859891866986103",
     "standard": "erc20",
-    "status": null,
+    "status": "excluded: low_confidence (dex_reserves_thin)",
     "symbol": null,
     "token_id": null,
     "unmarked_lots": 0,
     "unpriced_disposals": 0,
-    "unrealized": "0"
+    "unrealized": null
    },
    {
     "asset_id": 97,
     "contract": "0x15e7cac885e3730ce6389447bc0f7ac032f31947",
-    "cost_basis": "0",
+    "cost_basis": "3.2885303417906960181124049668561318182509908619315",
     "exits": 0,
     "group": "tokens",
     "mark_price": null,
-    "mark_source": null,
-    "market_value": "0",
+    "mark_source": "p3_mark:dex_reserves_thin@52911467",
+    "market_value": null,
     "pending_disposals": 0,
     "pending_lots": 0,
     "qty": "0",
     "qty_held": "261182.755480408360768244",
     "realized": "0",
     "standard": "erc20",
-    "status": null,
+    "status": "excluded: low_confidence (dex_reserves_thin)",
     "symbol": null,
     "token_id": null,
     "unmarked_lots": 0,
     "unpriced_disposals": 0,
-    "unrealized": "0"
+    "unrealized": null
    },
    {
     "asset_id": 100,
@@ -31468,7 +31468,7 @@
   "gas_pending_disposals": 270,
   "gas_realized_usdc": "-0.56843922649996122532114240957847412147031435903874"
  },
- "generated_at": "2026-12-08T05:43:52Z",
+ "generated_at": "2026-12-08T05:54:00Z",
  "headline": {
   "all": {
    "trading_realized_usdc": "-117.37205741281516665015670034965490755157795511267",
@@ -43309,12 +43309,24 @@
   "tolerance_usdc": "0.01",
   "total_residual": "0"
  },
- "report_md5": "25b3bd2dc46ee4104d1cead39b65649f",
+ "report_md5": "f14fb636d260bc849959a28a99badda5",
  "rows_after_as_of": 0,
  "schema": "cryptopnl.report/p5.0",
  "totals": {
   "all": {
    "counted_not_summed": "pending lots, unpriced disposals, unmarked lots and every NFT are counted, never summed",
+   "excluded_open_basis_usdc": {
+    "low_confidence": {
+     "assets": [],
+     "basis_usdc": "0",
+     "count": 0
+    },
+    "unmarked": {
+     "assets": [],
+     "basis_usdc": "0",
+     "count": 0
+    }
+   },
    "low_excluded": 0,
    "market_value_usdc": "47.969795160971501439798917352382786852789518196344",
    "open_basis_usdc": "49.252304820771324494104433698881866419731531337036",
@@ -43322,16 +43334,42 @@
    "pending_lots_open": 84,
    "realized_usdc": "-117.37205741281516665015670034965490755157795511267",
    "total_usdc": "-118.65456707261498970446221669615398711851996825336",
-   "unmarked_assets": [],
-   "unmarked_count": 0,
    "unmarked_lots": 0,
    "unmarked_nft_lots": 15,
-   "unmarked_open_basis_usdc": "0",
    "unpriced_disposals": 0,
    "unrealized_usdc": "-1.2825096597998230543055163464990795669420131406916"
   },
   "excl_low": {
    "counted_not_summed": "pending lots, unpriced disposals, unmarked lots and every NFT are counted, never summed",
+   "excluded_open_basis_usdc": {
+    "low_confidence": {
+     "assets": [
+      {
+       "asset_id": 28,
+       "symbol": "KEK"
+      },
+      {
+       "asset_id": 39,
+       "symbol": "FUD"
+      },
+      {
+       "asset_id": 96,
+       "symbol": "FOMO"
+      },
+      {
+       "asset_id": 97,
+       "symbol": "ALPHA"
+      }
+     ],
+     "basis_usdc": "12.33008484242933212435374013419869203467544524078",
+     "count": 4
+    },
+    "unmarked": {
+     "assets": [],
+     "basis_usdc": "0",
+     "count": 0
+    }
+   },
    "low_excluded": 42,
    "market_value_usdc": "31.18822539262689755723311896435221407434433547722",
    "open_basis_usdc": "36.922219978341992369750693564683174385056086096257",
@@ -43339,11 +43377,8 @@
    "pending_lots_open": 84,
    "realized_usdc": "-116.63179458999705470506683802217567045523753633738",
    "total_usdc": "-122.36578917571214951758441262250663076594928695642",
-   "unmarked_assets": [],
-   "unmarked_count": 0,
    "unmarked_lots": 0,
    "unmarked_nft_lots": 15,
-   "unmarked_open_basis_usdc": "0",
    "unpriced_disposals": 0,
    "unrealized_usdc": "-5.7339945857150948125175746003309603107117506190369"
   }

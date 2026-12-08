@@ -1,32 +1,49 @@
-[2m▸ injecting 1 var(s) from cryptoPnL[0m
-OK   report_md5 recomputed == stored (run 1, run 2): 25b3bd2dc46ee4104d1cead39b65649f
-OK   idempotent: report_md5 run 1 == run 2: 25b3bd2dc46ee4104d1cead39b65649f / 25b3bd2dc46ee4104d1cead39b65649f
+OK   report_md5 recomputed == stored (run 1, run 2): f14fb636d260bc849959a28a99badda5
+OK   idempotent: report_md5 run 1 == run 2: f14fb636d260bc849959a28a99badda5 / f14fb636d260bc849959a28a99badda5
 OK   report.json equal except generated_at
-INFO EXP_REPORT_MD5 not set: record 25b3bd2dc46ee4104d1cead39b65649f
+INFO EXP_REPORT_MD5 not set: record f14fb636d260bc849959a28a99badda5
 OK   per-asset sums == totals [all] (tol 1E-30): {'realized_usdc': '3.55801E-47', 'unrealized_usdc': '6E-50', 'market_value_usdc': '1.6E-48', 'open_basis_usdc': '7E-49'}
-OK   per-asset sums == totals [excl_low] (tol 1E-30): {'realized_usdc': '1.940E-47', 'unrealized_usdc': '0E-49', 'market_value_usdc': '5E-49', 'open_basis_usdc': '0E-48'}
+FAIL per-asset sums == totals [excl_low] (tol 1E-30): {'realized_usdc': '1.940E-47', 'unrealized_usdc': '0E-49', 'market_value_usdc': '5E-49', 'open_basis_usdc': '1.23300848424293321243537401341986920346754452407797E+1'}
 OK   split residual [all] report.json assets counted rows cost_basis - totals.all.open_basis_usdc (tol 1E-30): 7E-49
 OK   headline = realized + unrealized [excl_low]
 OK   net incl. income and expenses = total + income - expenses [excl_low]
-OK   split residual [all] report.json assets unmarked rows cost_basis - totals.all.unmarked_open_basis_usdc (tol 1E-30): 0E+0
+OK   split residual [all] report.json assets unmarked rows cost_basis - totals.all.excluded_open_basis_usdc.unmarked.basis_usdc (tol 1E-30): 0E+0
 OK   headline = realized + unrealized [excl_low]
 OK   net incl. income and expenses = total + income - expenses [excl_low]
 OK   split residual [all] report.json assets unmarked rows cost_basis - lots[] basis_remaining_usdc of those assets (tol 1E-30): 0E+0
 OK   headline = realized + unrealized [excl_low]
 OK   net incl. income and expenses = total + income - expenses [excl_low]
-OK   split residual [all] unmarked asset list == unmarked rows (0 = same set) (tol 1E-30): 0E+0
+OK   split residual [all] report.json assets unmarked asset list == unmarked rows (0 = same set) (tol 1E-30): 0E+0
+OK   headline = realized + unrealized [excl_low]
+OK   net incl. income and expenses = total + income - expenses [excl_low]
+OK   split residual [all] report.json assets low_confidence rows cost_basis - totals.all.excluded_open_basis_usdc.low_confidence.basis_usdc (tol 1E-30): 0E+0
+OK   headline = realized + unrealized [excl_low]
+OK   net incl. income and expenses = total + income - expenses [excl_low]
+OK   split residual [all] report.json assets low_confidence rows cost_basis - lots[] basis_remaining_usdc of those assets (tol 1E-30): 0E+0
+OK   headline = realized + unrealized [excl_low]
+OK   net incl. income and expenses = total + income - expenses [excl_low]
+OK   split residual [all] report.json assets low_confidence asset list == low_confidence rows (0 = same set) (tol 1E-30): 0E+0
 OK   headline = realized + unrealized [excl_low]
 OK   net incl. income and expenses = total + income - expenses [excl_low]
 OK   split residual [excl_low] report.json assets counted rows cost_basis - totals.excl_low.open_basis_usdc (tol 1E-30): 0E-48
 OK   headline = realized + unrealized [excl_low]
 OK   net incl. income and expenses = total + income - expenses [excl_low]
-OK   split residual [excl_low] report.json assets unmarked rows cost_basis - totals.excl_low.unmarked_open_basis_usdc (tol 1E-30): 0E+0
+OK   split residual [excl_low] report.json assets unmarked rows cost_basis - totals.excl_low.excluded_open_basis_usdc.unmarked.basis_usdc (tol 1E-30): 0E+0
 OK   headline = realized + unrealized [excl_low]
 OK   net incl. income and expenses = total + income - expenses [excl_low]
 OK   split residual [excl_low] report.json assets unmarked rows cost_basis - lots[] basis_remaining_usdc of those assets (tol 1E-30): 0E+0
 OK   headline = realized + unrealized [excl_low]
 OK   net incl. income and expenses = total + income - expenses [excl_low]
-OK   split residual [excl_low] unmarked asset list == unmarked rows (0 = same set) (tol 1E-30): 0E+0
+OK   split residual [excl_low] report.json assets unmarked asset list == unmarked rows (0 = same set) (tol 1E-30): 0E+0
+OK   headline = realized + unrealized [excl_low]
+OK   net incl. income and expenses = total + income - expenses [excl_low]
+OK   split residual [excl_low] report.json assets low_confidence rows cost_basis - totals.excl_low.excluded_open_basis_usdc.low_confidence.basis_usdc (tol 1E-30): -3E-49
+OK   headline = realized + unrealized [excl_low]
+OK   net incl. income and expenses = total + income - expenses [excl_low]
+OK   split residual [excl_low] report.json assets low_confidence rows cost_basis - lots[] basis_remaining_usdc of those assets (tol 1E-30): -7.928793E-50
+OK   headline = realized + unrealized [excl_low]
+OK   net incl. income and expenses = total + income - expenses [excl_low]
+OK   split residual [excl_low] report.json assets low_confidence asset list == low_confidence rows (0 = same set) (tol 1E-30): 0E+0
 OK   headline = realized + unrealized [excl_low]
 OK   net incl. income and expenses = total + income - expenses [excl_low]
 OK   exit display_mv in no total: exit_display_mv_usdc 3147.4960257622766683857452787744575260207260788438
@@ -46,4 +63,4 @@ OK   realized == lot_disposal sum [excl_low] (tol 1E-30): db -116.63179458999705
 OK   no 0 (or negative) price in the DB price columns: {'ledger_entry': 0, 'price_point': 0, 'p3_mark': 0, 'pnl_snapshot': 0}
 OK   pnl_snapshot holds both variants at as_of
 OK   header-only reqlog (0 RPC, 0 HyperSync): 1 line(s), 0 request line(s)
-P5.0 CHECKS PASS
+P5.0 CHECKS FAIL: per-asset sums == totals [excl_low] (tol 1E-30)

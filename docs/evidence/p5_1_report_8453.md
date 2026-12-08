@@ -10,8 +10,10 @@ Spends: 0.021643705496665558904157967818050472666601585428234 USDC
 All expenses: 6.3870242856451961148830978031311663536334926894946 USDC
 [all] Net incl. income and expenses: 3250.8574953420597308374951217591936259493416018893 USDC
 [excl_low] Net incl. income and expenses: 3247.1462732389625710243729258328409823019122831863 USDC
-[all] Unmarked open basis (not in open basis): 0 USDC, 0 assets: none
-[excl_low] Unmarked open basis (not in open basis): 0 USDC, 0 assets: none
+[all] Excluded open basis, unmarked (not in open basis): 0 USDC, 0 assets: none
+[all] Excluded open basis, low_confidence (not in open basis): 0 USDC, 0 assets: none
+[excl_low] Excluded open basis, unmarked (not in open basis): 0 USDC, 0 assets: none
+[excl_low] Excluded open basis, low_confidence (not in open basis): 12.33008484242933212435374013419869203467544524078 USDC, 4 assets: KEK (asset 28), FUD (asset 39), FOMO (asset 96), ALPHA (asset 97)
 318 NFTs held have no market price at block 52911467 and are left out of unrealized PnL (not valued at 0 or at cost).
   Gotchis and portals: 23, Wearables: 9, Parcels: 31, Installations: 47, Tiles: 9, Forge items: 189, Other NFTs: 10
 Moved out, not sold: 78 exits (16 pending), basis 3389.8030145162245348850180489671662614418083394025 USDC, display value 3147.4960257622766683857452787744575260207260788438 USDC. Shown for reference only; not in realized or unrealized PnL.
@@ -26,190 +28,190 @@ Moved out, not sold: 78 exits (16 pending), basis 3389.8030145162245348850180489
 | USDC (asset 20) | all | 15.916984 | 15.917054 | 15.925015745107996573130647282901726301754883915664 | 1 | p3_mark:numeraire@52911467 | 15.916984 | -0.07058115624936766775775347306211822431171097134191 | -0.008031745107996573130647282901726301754883915664 | 2 | 15 | 0 | 0 | 12 |  |
 | USDC (asset 20) | excl_low | 15.916984 | 15.917054 | 15.925015745107996573130647282901726301754883915664 | 1 | p3_mark:numeraire@52911467 | 15.916984 | -0.07058115624936766775775347306211822431171097134191 | -0.008031745107996573130647282901726301754883915664 | 2 | 15 | 0 | 0 | 12 |  |
 | KEK (asset 28) | all | 113368.44167162502502567 | 113368.44167162502502567 | 3.0138700870046547077517187186727679053277639344724 | 0.000035975233907239017379815429063798053278837366644147 | p3_mark:dex_reserves_thin@52911467 | 4.0784562068358933879753170438016724555556867414105 | 0 | 1.0645861198312386802235983251289045502279228069381 | 0 | 0 | 0 | 0 | 0 |  |
-| KEK (asset 28) | excl_low | 0 | 113368.44167162502502567 | 0 |  |  | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |  |
+| KEK (asset 28) | excl_low | 0 | 113368.44167162502502567 | 3.0138700870046547077517187186727679053277639344724 | excluded: low_confidence (dex_reserves_thin) | p3_mark:dex_reserves_thin@52911467 | excluded: low_confidence (dex_reserves_thin) | 0 | excluded: low_confidence (dex_reserves_thin) | 0 | 0 | 0 | 0 | 0 | excluded: low_confidence (dex_reserves_thin) |
 | FUD (asset 39) | all | 1245441.959187077688682901 | 1245441.959187077688682901 | 3.0113475294767162378936134701255721717588104690035 | 0.0000033043759519542202352747230865778311091361003267729 | p3_mark:dex_reserves_thin@52911467 | 4.1154084594925289437689482695535207753001557350954 | -0.0078488812185260106020729534838484679082878382884356 | 1.1040609300158127058753347994279486035413452660919 | 0 | 0 | 0 | 0 | 0 |  |
-| FUD (asset 39) | excl_low | 0 | 1245441.959187077688682901 | 0 |  |  | 0 | -0.00785887900460378169348893343035381011611583869046 | 0 | 0 | 0 | 0 | 0 | 0 |  |
+| FUD (asset 39) | excl_low | 0 | 1245441.959187077688682901 | 3.0113475294767162378936134701255721717588104690035 | excluded: low_confidence (dex_reserves_thin) | p3_mark:dex_reserves_thin@52911467 | excluded: low_confidence (dex_reserves_thin) | -0.00785887900460378169348893343035381011611583869046 | excluded: low_confidence (dex_reserves_thin) | 0 | 0 | 0 | 0 | 0 | excluded: low_confidence (dex_reserves_thin) |
 | FOMO (asset 96) | all | 418638.062663589051780483 | 418638.062663589051780483 | 3.0163368841572651605960029785442201393378799753723 | 0.0000091136695189443638284874641131493784399784224910025 | p3_mark:dex_reserves_thin@52911467 | 3.8153289511670720732978734095223814968078842270987 | -0.0083195695400165650770637281303916971924197765902345 | 0.79899206700980691270187043097816135747000425172646 | 0 | 0 | 0 | 0 | 0 |  |
-| FOMO (asset 96) | excl_low | 0 | 418638.062663589051780483 | 0 |  |  | 0 | -0.00832748600923105568135857925533965859891866986103 | 0 | 0 | 0 | 0 | 0 | 0 |  |
+| FOMO (asset 96) | excl_low | 0 | 418638.062663589051780483 | 3.0163368841572651605960029785442201393378799753723 | excluded: low_confidence (dex_reserves_thin) | p3_mark:dex_reserves_thin@52911467 | excluded: low_confidence (dex_reserves_thin) | -0.00832748600923105568135857925533965859891866986103 | excluded: low_confidence (dex_reserves_thin) | 0 | 0 | 0 | 0 | 0 | excluded: low_confidence (dex_reserves_thin) |
 | ALPHA (asset 97) | all | 261182.755480408360768244 | 261182.755480408360768244 | 3.2885303417906960181124049668561318182509908619315 | 0.000018272171690933444008607730212878946532825237039464 | p3_mark:dex_reserves_thin@52911467 | 4.7723761508491094775236596651529980507814560155205 | 0 | 1.4838458090584134594112546982968662325304651535889 | 0 | 0 | 0 | 0 | 0 |  |
-| ALPHA (asset 97) | excl_low | 0 | 261182.755480408360768244 | 0 |  |  | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |  |
+| ALPHA (asset 97) | excl_low | 0 | 261182.755480408360768244 | 3.2885303417906960181124049668561318182509908619315 | excluded: low_confidence (dex_reserves_thin) | p3_mark:dex_reserves_thin@52911467 | excluded: low_confidence (dex_reserves_thin) | 0 | excluded: low_confidence (dex_reserves_thin) | 0 | 0 | 0 | 0 | 0 | excluded: low_confidence (dex_reserves_thin) |
 | **NFTs** |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |
-| asset 35 #8484, Other NFTs | all | 0 | 1 | excluded: NFT (D3) |  | n/a: unpriced | excluded: NFT (D3) | 0 | excluded: NFT (D3) | 0 | 0 | 1 | 0 | 0 | excluded: NFT (D3) |
-| asset 35 #8484, Other NFTs | excl_low | 0 | 1 | excluded: NFT (D3) |  | n/a: unpriced | excluded: NFT (D3) | 0 | excluded: NFT (D3) | 0 | 0 | 1 | 0 | 0 | excluded: NFT (D3) |
-| asset 40 #10, Installations | all | 0 | 7 | excluded: NFT (D3) |  | n/a: unpriced | excluded: NFT (D3) | 0 | excluded: NFT (D3) | 1 | 0 | 2 | 0 | 0 | excluded: NFT (D3) |
-| asset 40 #10, Installations | excl_low | 0 | 7 | excluded: NFT (D3) |  | n/a: unpriced | excluded: NFT (D3) | 0 | excluded: NFT (D3) | 1 | 0 | 2 | 0 | 0 | excluded: NFT (D3) |
-| asset 41 #25, Installations | all | 0 | 1 | excluded: NFT (D3) |  | n/a: unpriced | excluded: NFT (D3) | 0 | excluded: NFT (D3) | 1 | 0 | 0 | 0 | 0 | excluded: NFT (D3) |
-| asset 41 #25, Installations | excl_low | 0 | 1 | excluded: NFT (D3) |  | n/a: unpriced | excluded: NFT (D3) | 0 | excluded: NFT (D3) | 1 | 0 | 0 | 0 | 0 | excluded: NFT (D3) |
-| asset 42 #26, Installations | all | 0 | 1 | excluded: NFT (D3) |  | n/a: unpriced | excluded: NFT (D3) | 0 | excluded: NFT (D3) | 1 | 0 | 0 | 0 | 0 | excluded: NFT (D3) |
-| asset 42 #26, Installations | excl_low | 0 | 1 | excluded: NFT (D3) |  | n/a: unpriced | excluded: NFT (D3) | 0 | excluded: NFT (D3) | 1 | 0 | 0 | 0 | 0 | excluded: NFT (D3) |
-| asset 43 #31, Installations | all | 0 | 1 | excluded: NFT (D3) |  | n/a: unpriced | excluded: NFT (D3) | 0 | excluded: NFT (D3) | 1 | 0 | 0 | 0 | 0 | excluded: NFT (D3) |
-| asset 43 #31, Installations | excl_low | 0 | 1 | excluded: NFT (D3) |  | n/a: unpriced | excluded: NFT (D3) | 0 | excluded: NFT (D3) | 1 | 0 | 0 | 0 | 0 | excluded: NFT (D3) |
-| asset 44 #65, Installations | all | 0 | 2 | excluded: NFT (D3) |  | n/a: unpriced | excluded: NFT (D3) | 0 | excluded: NFT (D3) | 1 | 0 | 0 | 0 | 0 | excluded: NFT (D3) |
-| asset 44 #65, Installations | excl_low | 0 | 2 | excluded: NFT (D3) |  | n/a: unpriced | excluded: NFT (D3) | 0 | excluded: NFT (D3) | 1 | 0 | 0 | 0 | 0 | excluded: NFT (D3) |
-| asset 45 #74, Installations | all | 0 | 4 | excluded: NFT (D3) |  | n/a: unpriced | excluded: NFT (D3) | 0 | excluded: NFT (D3) | 1 | 0 | 0 | 0 | 0 | excluded: NFT (D3) |
-| asset 45 #74, Installations | excl_low | 0 | 4 | excluded: NFT (D3) |  | n/a: unpriced | excluded: NFT (D3) | 0 | excluded: NFT (D3) | 1 | 0 | 0 | 0 | 0 | excluded: NFT (D3) |
-| asset 46 #145, Installations | all | 0 | 30 | excluded: NFT (D3) |  | n/a: unpriced | excluded: NFT (D3) | 0 | excluded: NFT (D3) | 1 | 0 | 1 | 0 | 0 | excluded: NFT (D3) |
-| asset 46 #145, Installations | excl_low | 0 | 30 | excluded: NFT (D3) |  | n/a: unpriced | excluded: NFT (D3) | 0 | excluded: NFT (D3) | 1 | 0 | 1 | 0 | 0 | excluded: NFT (D3) |
-| asset 51 #8, Tiles | all | 0 | 3 | excluded: NFT (D3) |  | n/a: unpriced | excluded: NFT (D3) | 0 | excluded: NFT (D3) | 1 | 0 | 2 | 0 | 0 | excluded: NFT (D3) |
-| asset 51 #8, Tiles | excl_low | 0 | 3 | excluded: NFT (D3) |  | n/a: unpriced | excluded: NFT (D3) | 0 | excluded: NFT (D3) | 1 | 0 | 2 | 0 | 0 | excluded: NFT (D3) |
-| asset 53 #7565, Parcels | all | 0 | 1 | excluded: NFT (D3) |  | n/a: unpriced | excluded: NFT (D3) | 0 | excluded: NFT (D3) | 1 | 0 | 0 | 0 | 0 | excluded: NFT (D3) |
-| asset 53 #7565, Parcels | excl_low | 0 | 1 | excluded: NFT (D3) |  | n/a: unpriced | excluded: NFT (D3) | 0 | excluded: NFT (D3) | 1 | 0 | 0 | 0 | 0 | excluded: NFT (D3) |
-| asset 54 #9919, Parcels | all | 0 | 1 | excluded: NFT (D3) |  | n/a: unpriced | excluded: NFT (D3) | 0 | excluded: NFT (D3) | 1 | 0 | 0 | 0 | 0 | excluded: NFT (D3) |
-| asset 54 #9919, Parcels | excl_low | 0 | 1 | excluded: NFT (D3) |  | n/a: unpriced | excluded: NFT (D3) | 0 | excluded: NFT (D3) | 1 | 0 | 0 | 0 | 0 | excluded: NFT (D3) |
-| asset 55 #10523, Parcels | all | 0 | 1 | excluded: NFT (D3) |  | n/a: unpriced | excluded: NFT (D3) | 0 | excluded: NFT (D3) | 1 | 0 | 0 | 0 | 0 | excluded: NFT (D3) |
-| asset 55 #10523, Parcels | excl_low | 0 | 1 | excluded: NFT (D3) |  | n/a: unpriced | excluded: NFT (D3) | 0 | excluded: NFT (D3) | 1 | 0 | 0 | 0 | 0 | excluded: NFT (D3) |
-| asset 56 #10739, Parcels | all | 0 | 1 | excluded: NFT (D3) |  | n/a: unpriced | excluded: NFT (D3) | 0 | excluded: NFT (D3) | 1 | 0 | 0 | 0 | 0 | excluded: NFT (D3) |
-| asset 56 #10739, Parcels | excl_low | 0 | 1 | excluded: NFT (D3) |  | n/a: unpriced | excluded: NFT (D3) | 0 | excluded: NFT (D3) | 1 | 0 | 0 | 0 | 0 | excluded: NFT (D3) |
-| asset 57 #10839, Parcels | all | 0 | 1 | excluded: NFT (D3) |  | n/a: unpriced | excluded: NFT (D3) | 0 | excluded: NFT (D3) | 1 | 0 | 0 | 0 | 0 | excluded: NFT (D3) |
-| asset 57 #10839, Parcels | excl_low | 0 | 1 | excluded: NFT (D3) |  | n/a: unpriced | excluded: NFT (D3) | 0 | excluded: NFT (D3) | 1 | 0 | 0 | 0 | 0 | excluded: NFT (D3) |
-| asset 58 #13596, Parcels | all | 0 | 1 | excluded: NFT (D3) |  | n/a: unpriced | excluded: NFT (D3) | 0 | excluded: NFT (D3) | 1 | 0 | 0 | 0 | 0 | excluded: NFT (D3) |
-| asset 58 #13596, Parcels | excl_low | 0 | 1 | excluded: NFT (D3) |  | n/a: unpriced | excluded: NFT (D3) | 0 | excluded: NFT (D3) | 1 | 0 | 0 | 0 | 0 | excluded: NFT (D3) |
-| asset 59 #14357, Parcels | all | 0 | 1 | excluded: NFT (D3) |  | n/a: unpriced | excluded: NFT (D3) | 0 | excluded: NFT (D3) | 1 | 0 | 0 | 0 | 0 | excluded: NFT (D3) |
-| asset 59 #14357, Parcels | excl_low | 0 | 1 | excluded: NFT (D3) |  | n/a: unpriced | excluded: NFT (D3) | 0 | excluded: NFT (D3) | 1 | 0 | 0 | 0 | 0 | excluded: NFT (D3) |
-| asset 60 #14719, Parcels | all | 0 | 1 | excluded: NFT (D3) |  | n/a: unpriced | excluded: NFT (D3) | 0 | excluded: NFT (D3) | 1 | 0 | 0 | 0 | 0 | excluded: NFT (D3) |
-| asset 60 #14719, Parcels | excl_low | 0 | 1 | excluded: NFT (D3) |  | n/a: unpriced | excluded: NFT (D3) | 0 | excluded: NFT (D3) | 1 | 0 | 0 | 0 | 0 | excluded: NFT (D3) |
-| asset 61 #16100, Parcels | all | 0 | 1 | excluded: NFT (D3) |  | n/a: unpriced | excluded: NFT (D3) | 0 | excluded: NFT (D3) | 1 | 0 | 0 | 0 | 0 | excluded: NFT (D3) |
-| asset 61 #16100, Parcels | excl_low | 0 | 1 | excluded: NFT (D3) |  | n/a: unpriced | excluded: NFT (D3) | 0 | excluded: NFT (D3) | 1 | 0 | 0 | 0 | 0 | excluded: NFT (D3) |
-| asset 62 #16662, Parcels | all | 0 | 1 | excluded: NFT (D3) |  | n/a: unpriced | excluded: NFT (D3) | 0 | excluded: NFT (D3) | 1 | 0 | 0 | 0 | 0 | excluded: NFT (D3) |
-| asset 62 #16662, Parcels | excl_low | 0 | 1 | excluded: NFT (D3) |  | n/a: unpriced | excluded: NFT (D3) | 0 | excluded: NFT (D3) | 1 | 0 | 0 | 0 | 0 | excluded: NFT (D3) |
-| asset 63 #17845, Parcels | all | 0 | 1 | excluded: NFT (D3) |  | n/a: unpriced | excluded: NFT (D3) | 0 | excluded: NFT (D3) | 1 | 0 | 0 | 0 | 0 | excluded: NFT (D3) |
-| asset 63 #17845, Parcels | excl_low | 0 | 1 | excluded: NFT (D3) |  | n/a: unpriced | excluded: NFT (D3) | 0 | excluded: NFT (D3) | 1 | 0 | 0 | 0 | 0 | excluded: NFT (D3) |
-| asset 64 #18540, Parcels | all | 0 | 1 | excluded: NFT (D3) |  | n/a: unpriced | excluded: NFT (D3) | 0 | excluded: NFT (D3) | 1 | 0 | 0 | 0 | 0 | excluded: NFT (D3) |
-| asset 64 #18540, Parcels | excl_low | 0 | 1 | excluded: NFT (D3) |  | n/a: unpriced | excluded: NFT (D3) | 0 | excluded: NFT (D3) | 1 | 0 | 0 | 0 | 0 | excluded: NFT (D3) |
-| asset 65 #18634, Parcels | all | 0 | 1 | excluded: NFT (D3) |  | n/a: unpriced | excluded: NFT (D3) | 0 | excluded: NFT (D3) | 1 | 0 | 0 | 0 | 0 | excluded: NFT (D3) |
-| asset 65 #18634, Parcels | excl_low | 0 | 1 | excluded: NFT (D3) |  | n/a: unpriced | excluded: NFT (D3) | 0 | excluded: NFT (D3) | 1 | 0 | 0 | 0 | 0 | excluded: NFT (D3) |
-| asset 66 #19879, Parcels | all | 0 | 1 | excluded: NFT (D3) |  | n/a: unpriced | excluded: NFT (D3) | 0 | excluded: NFT (D3) | 1 | 0 | 0 | 0 | 0 | excluded: NFT (D3) |
-| asset 66 #19879, Parcels | excl_low | 0 | 1 | excluded: NFT (D3) |  | n/a: unpriced | excluded: NFT (D3) | 0 | excluded: NFT (D3) | 1 | 0 | 0 | 0 | 0 | excluded: NFT (D3) |
-| asset 67 #20335, Parcels | all | 0 | 1 | excluded: NFT (D3) |  | n/a: unpriced | excluded: NFT (D3) | 0 | excluded: NFT (D3) | 1 | 0 | 0 | 0 | 0 | excluded: NFT (D3) |
-| asset 67 #20335, Parcels | excl_low | 0 | 1 | excluded: NFT (D3) |  | n/a: unpriced | excluded: NFT (D3) | 0 | excluded: NFT (D3) | 1 | 0 | 0 | 0 | 0 | excluded: NFT (D3) |
-| asset 68 #20340, Parcels | all | 0 | 1 | excluded: NFT (D3) |  | n/a: unpriced | excluded: NFT (D3) | 0 | excluded: NFT (D3) | 1 | 0 | 0 | 0 | 0 | excluded: NFT (D3) |
-| asset 68 #20340, Parcels | excl_low | 0 | 1 | excluded: NFT (D3) |  | n/a: unpriced | excluded: NFT (D3) | 0 | excluded: NFT (D3) | 1 | 0 | 0 | 0 | 0 | excluded: NFT (D3) |
-| asset 69 #20654, Parcels | all | 0 | 1 | excluded: NFT (D3) |  | n/a: unpriced | excluded: NFT (D3) | 0 | excluded: NFT (D3) | 1 | 0 | 0 | 0 | 0 | excluded: NFT (D3) |
-| asset 69 #20654, Parcels | excl_low | 0 | 1 | excluded: NFT (D3) |  | n/a: unpriced | excluded: NFT (D3) | 0 | excluded: NFT (D3) | 1 | 0 | 0 | 0 | 0 | excluded: NFT (D3) |
-| asset 70 #21221, Parcels | all | 0 | 1 | excluded: NFT (D3) |  | n/a: unpriced | excluded: NFT (D3) | 0 | excluded: NFT (D3) | 1 | 0 | 0 | 0 | 0 | excluded: NFT (D3) |
-| asset 70 #21221, Parcels | excl_low | 0 | 1 | excluded: NFT (D3) |  | n/a: unpriced | excluded: NFT (D3) | 0 | excluded: NFT (D3) | 1 | 0 | 0 | 0 | 0 | excluded: NFT (D3) |
-| asset 71 #22361, Parcels | all | 0 | 1 | excluded: NFT (D3) |  | n/a: unpriced | excluded: NFT (D3) | 0 | excluded: NFT (D3) | 1 | 0 | 0 | 0 | 0 | excluded: NFT (D3) |
-| asset 71 #22361, Parcels | excl_low | 0 | 1 | excluded: NFT (D3) |  | n/a: unpriced | excluded: NFT (D3) | 0 | excluded: NFT (D3) | 1 | 0 | 0 | 0 | 0 | excluded: NFT (D3) |
-| asset 72 #22654, Parcels | all | 0 | 1 | excluded: NFT (D3) |  | n/a: unpriced | excluded: NFT (D3) | 0 | excluded: NFT (D3) | 1 | 0 | 0 | 0 | 0 | excluded: NFT (D3) |
-| asset 72 #22654, Parcels | excl_low | 0 | 1 | excluded: NFT (D3) |  | n/a: unpriced | excluded: NFT (D3) | 0 | excluded: NFT (D3) | 1 | 0 | 0 | 0 | 0 | excluded: NFT (D3) |
-| asset 73 #23482, Parcels | all | 0 | 1 | excluded: NFT (D3) |  | n/a: unpriced | excluded: NFT (D3) | 0 | excluded: NFT (D3) | 1 | 0 | 0 | 0 | 0 | excluded: NFT (D3) |
-| asset 73 #23482, Parcels | excl_low | 0 | 1 | excluded: NFT (D3) |  | n/a: unpriced | excluded: NFT (D3) | 0 | excluded: NFT (D3) | 1 | 0 | 0 | 0 | 0 | excluded: NFT (D3) |
-| asset 74 #24097, Parcels | all | 0 | 1 | excluded: NFT (D3) |  | n/a: unpriced | excluded: NFT (D3) | 0 | excluded: NFT (D3) | 1 | 0 | 0 | 0 | 0 | excluded: NFT (D3) |
-| asset 74 #24097, Parcels | excl_low | 0 | 1 | excluded: NFT (D3) |  | n/a: unpriced | excluded: NFT (D3) | 0 | excluded: NFT (D3) | 1 | 0 | 0 | 0 | 0 | excluded: NFT (D3) |
-| asset 75 #26738, Parcels | all | 0 | 1 | excluded: NFT (D3) |  | n/a: unpriced | excluded: NFT (D3) | 0 | excluded: NFT (D3) | 1 | 0 | 0 | 0 | 0 | excluded: NFT (D3) |
-| asset 75 #26738, Parcels | excl_low | 0 | 1 | excluded: NFT (D3) |  | n/a: unpriced | excluded: NFT (D3) | 0 | excluded: NFT (D3) | 1 | 0 | 0 | 0 | 0 | excluded: NFT (D3) |
-| asset 76 #27174, Parcels | all | 0 | 1 | excluded: NFT (D3) |  | n/a: unpriced | excluded: NFT (D3) | 0 | excluded: NFT (D3) | 1 | 0 | 0 | 0 | 0 | excluded: NFT (D3) |
-| asset 76 #27174, Parcels | excl_low | 0 | 1 | excluded: NFT (D3) |  | n/a: unpriced | excluded: NFT (D3) | 0 | excluded: NFT (D3) | 1 | 0 | 0 | 0 | 0 | excluded: NFT (D3) |
-| asset 77 #28331, Parcels | all | 0 | 1 | excluded: NFT (D3) |  | n/a: unpriced | excluded: NFT (D3) | 0 | excluded: NFT (D3) | 1 | 0 | 0 | 0 | 0 | excluded: NFT (D3) |
-| asset 77 #28331, Parcels | excl_low | 0 | 1 | excluded: NFT (D3) |  | n/a: unpriced | excluded: NFT (D3) | 0 | excluded: NFT (D3) | 1 | 0 | 0 | 0 | 0 | excluded: NFT (D3) |
-| asset 78 #28620, Parcels | all | 0 | 1 | excluded: NFT (D3) |  | n/a: unpriced | excluded: NFT (D3) | 0 | excluded: NFT (D3) | 1 | 0 | 0 | 0 | 0 | excluded: NFT (D3) |
-| asset 78 #28620, Parcels | excl_low | 0 | 1 | excluded: NFT (D3) |  | n/a: unpriced | excluded: NFT (D3) | 0 | excluded: NFT (D3) | 1 | 0 | 0 | 0 | 0 | excluded: NFT (D3) |
-| asset 79 #30776, Parcels | all | 0 | 1 | excluded: NFT (D3) |  | n/a: unpriced | excluded: NFT (D3) | 0 | excluded: NFT (D3) | 1 | 0 | 0 | 0 | 0 | excluded: NFT (D3) |
-| asset 79 #30776, Parcels | excl_low | 0 | 1 | excluded: NFT (D3) |  | n/a: unpriced | excluded: NFT (D3) | 0 | excluded: NFT (D3) | 1 | 0 | 0 | 0 | 0 | excluded: NFT (D3) |
-| asset 80 #42819, Parcels | all | 0 | 1 | excluded: NFT (D3) |  | n/a: unpriced | excluded: NFT (D3) | 0 | excluded: NFT (D3) | 1 | 0 | 0 | 0 | 0 | excluded: NFT (D3) |
-| asset 80 #42819, Parcels | excl_low | 0 | 1 | excluded: NFT (D3) |  | n/a: unpriced | excluded: NFT (D3) | 0 | excluded: NFT (D3) | 1 | 0 | 0 | 0 | 0 | excluded: NFT (D3) |
-| asset 81 #44113, Parcels | all | 0 | 1 | excluded: NFT (D3) |  | n/a: unpriced | excluded: NFT (D3) | 0 | excluded: NFT (D3) | 1 | 0 | 0 | 0 | 0 | excluded: NFT (D3) |
-| asset 81 #44113, Parcels | excl_low | 0 | 1 | excluded: NFT (D3) |  | n/a: unpriced | excluded: NFT (D3) | 0 | excluded: NFT (D3) | 1 | 0 | 0 | 0 | 0 | excluded: NFT (D3) |
-| asset 82 #50901, Parcels | all | 0 | 1 | excluded: NFT (D3) |  | n/a: unpriced | excluded: NFT (D3) | 0 | excluded: NFT (D3) | 1 | 0 | 0 | 0 | 0 | excluded: NFT (D3) |
-| asset 82 #50901, Parcels | excl_low | 0 | 1 | excluded: NFT (D3) |  | n/a: unpriced | excluded: NFT (D3) | 0 | excluded: NFT (D3) | 1 | 0 | 0 | 0 | 0 | excluded: NFT (D3) |
-| asset 83 #51466, Parcels | all | 0 | 1 | excluded: NFT (D3) |  | n/a: unpriced | excluded: NFT (D3) | 0 | excluded: NFT (D3) | 1 | 0 | 0 | 0 | 0 | excluded: NFT (D3) |
-| asset 83 #51466, Parcels | excl_low | 0 | 1 | excluded: NFT (D3) |  | n/a: unpriced | excluded: NFT (D3) | 0 | excluded: NFT (D3) | 1 | 0 | 0 | 0 | 0 | excluded: NFT (D3) |
-| asset 90 #954, Gotchis and portals | all | 0 | 1 | excluded: NFT (D3) |  | n/a: unpriced | excluded: NFT (D3) | 0 | excluded: NFT (D3) | 1 | 0 | 0 | 0 | 0 | excluded: NFT (D3) |
-| asset 90 #954, Gotchis and portals | excl_low | 0 | 1 | excluded: NFT (D3) |  | n/a: unpriced | excluded: NFT (D3) | 0 | excluded: NFT (D3) | 1 | 0 | 0 | 0 | 0 | excluded: NFT (D3) |
-| asset 93 #25, Tiles | all | 0 | 2 | excluded: NFT (D3) |  | n/a: unpriced | excluded: NFT (D3) | 0 | excluded: NFT (D3) | 0 | 0 | 2 | 0 | 0 | excluded: NFT (D3) |
-| asset 93 #25, Tiles | excl_low | 0 | 2 | excluded: NFT (D3) |  | n/a: unpriced | excluded: NFT (D3) | 0 | excluded: NFT (D3) | 0 | 0 | 2 | 0 | 0 | excluded: NFT (D3) |
-| asset 100 #20, Tiles | all | 0 | 2 | excluded: NFT (D3) |  | n/a: unpriced | excluded: NFT (D3) | 0 | excluded: NFT (D3) | 0 | 0 | 2 | 0 | 0 | excluded: NFT (D3) |
-| asset 100 #20, Tiles | excl_low | 0 | 2 | excluded: NFT (D3) |  | n/a: unpriced | excluded: NFT (D3) | 0 | excluded: NFT (D3) | 0 | 0 | 2 | 0 | 0 | excluded: NFT (D3) |
-| asset 102 #28, Tiles | all | 0 | 2 | excluded: NFT (D3) |  | n/a: unpriced | excluded: NFT (D3) | 0 | excluded: NFT (D3) | 0 | 0 | 1 | 0 | 0 | excluded: NFT (D3) |
-| asset 102 #28, Tiles | excl_low | 0 | 2 | excluded: NFT (D3) |  | n/a: unpriced | excluded: NFT (D3) | 0 | excluded: NFT (D3) | 0 | 0 | 1 | 0 | 0 | excluded: NFT (D3) |
-| asset 117 #20728, Other NFTs | all | 0 | 1 | excluded: NFT (D3) |  | n/a: unpriced | excluded: NFT (D3) | 0 | excluded: NFT (D3) | 0 | 0 | 1 | 0 | 0 | excluded: NFT (D3) |
-| asset 117 #20728, Other NFTs | excl_low | 0 | 1 | excluded: NFT (D3) |  | n/a: unpriced | excluded: NFT (D3) | 0 | excluded: NFT (D3) | 0 | 0 | 1 | 0 | 0 | excluded: NFT (D3) |
-| asset 154 #22774, Other NFTs | all | 0 | 1 | excluded: NFT (D3) |  | n/a: unpriced | excluded: NFT (D3) | 0 | excluded: NFT (D3) | 0 | 0 | 1 | 0 | 0 | excluded: NFT (D3) |
-| asset 154 #22774, Other NFTs | excl_low | 0 | 1 | excluded: NFT (D3) |  | n/a: unpriced | excluded: NFT (D3) | 0 | excluded: NFT (D3) | 0 | 0 | 1 | 0 | 0 | excluded: NFT (D3) |
-| asset 166 #354, Forge items | all | 0 | 10 | excluded: NFT (D3) |  | n/a: unpriced | excluded: NFT (D3) | 0 | excluded: NFT (D3) | 1 | 0 | 1 | 0 | 0 | excluded: NFT (D3) |
-| asset 166 #354, Forge items | excl_low | 0 | 10 | excluded: NFT (D3) |  | n/a: unpriced | excluded: NFT (D3) | 0 | excluded: NFT (D3) | 1 | 0 | 1 | 0 | 0 | excluded: NFT (D3) |
-| asset 167 #355, Forge items | all | 0 | 1 | excluded: NFT (D3) |  | n/a: unpriced | excluded: NFT (D3) | 0 | excluded: NFT (D3) | 1 | 0 | 0 | 0 | 0 | excluded: NFT (D3) |
-| asset 167 #355, Forge items | excl_low | 0 | 1 | excluded: NFT (D3) |  | n/a: unpriced | excluded: NFT (D3) | 0 | excluded: NFT (D3) | 1 | 0 | 0 | 0 | 0 | excluded: NFT (D3) |
-| asset 168 #25, Forge items | all | 0 | 1 | excluded: NFT (D3) |  | n/a: unpriced | excluded: NFT (D3) | 0 | excluded: NFT (D3) | 1 | 0 | 0 | 0 | 0 | excluded: NFT (D3) |
-| asset 168 #25, Forge items | excl_low | 0 | 1 | excluded: NFT (D3) |  | n/a: unpriced | excluded: NFT (D3) | 0 | excluded: NFT (D3) | 1 | 0 | 0 | 0 | 0 | excluded: NFT (D3) |
-| asset 169 #1000000000, Forge items | all | 0 | 176 | excluded: NFT (D3) |  | n/a: unpriced | excluded: NFT (D3) | 0 | excluded: NFT (D3) | 1 | 0 | 0 | 0 | 0 | excluded: NFT (D3) |
-| asset 169 #1000000000, Forge items | excl_low | 0 | 176 | excluded: NFT (D3) |  | n/a: unpriced | excluded: NFT (D3) | 0 | excluded: NFT (D3) | 1 | 0 | 0 | 0 | 0 | excluded: NFT (D3) |
-| asset 170 #1000000010, Forge items | all | 0 | 1 | excluded: NFT (D3) |  | n/a: unpriced | excluded: NFT (D3) | 0 | excluded: NFT (D3) | 1 | 0 | 0 | 0 | 0 | excluded: NFT (D3) |
-| asset 170 #1000000010, Forge items | excl_low | 0 | 1 | excluded: NFT (D3) |  | n/a: unpriced | excluded: NFT (D3) | 0 | excluded: NFT (D3) | 1 | 0 | 0 | 0 | 0 | excluded: NFT (D3) |
-| asset 201 #56, Installations | all | 0 | 1 | excluded: NFT (D3) |  | n/a: unpriced | excluded: NFT (D3) | 0 | excluded: NFT (D3) | 0 | 0 | 1 | 0 | 0 | excluded: NFT (D3) |
-| asset 201 #56, Installations | excl_low | 0 | 1 | excluded: NFT (D3) |  | n/a: unpriced | excluded: NFT (D3) | 0 | excluded: NFT (D3) | 0 | 0 | 1 | 0 | 0 | excluded: NFT (D3) |
-| asset 225 #3, Wearables | all | 0 | 1 | excluded: NFT (D3) |  | n/a: unpriced | excluded: NFT (D3) | 0 | excluded: NFT (D3) | 1 | 0 | 0 | 0 | 0 | excluded: NFT (D3) |
-| asset 225 #3, Wearables | excl_low | 0 | 1 | excluded: NFT (D3) |  | n/a: unpriced | excluded: NFT (D3) | 0 | excluded: NFT (D3) | 1 | 0 | 0 | 0 | 0 | excluded: NFT (D3) |
-| asset 226 #130, Wearables | all | 0 | 1 | excluded: NFT (D3) |  | n/a: unpriced | excluded: NFT (D3) | 0 | excluded: NFT (D3) | 1 | 0 | 0 | 0 | 0 | excluded: NFT (D3) |
-| asset 226 #130, Wearables | excl_low | 0 | 1 | excluded: NFT (D3) |  | n/a: unpriced | excluded: NFT (D3) | 0 | excluded: NFT (D3) | 1 | 0 | 0 | 0 | 0 | excluded: NFT (D3) |
-| asset 227 #294, Wearables | all | 0 | 1 | excluded: NFT (D3) |  | n/a: unpriced | excluded: NFT (D3) | 0 | excluded: NFT (D3) | 1 | 0 | 0 | 0 | 0 | excluded: NFT (D3) |
-| asset 227 #294, Wearables | excl_low | 0 | 1 | excluded: NFT (D3) |  | n/a: unpriced | excluded: NFT (D3) | 0 | excluded: NFT (D3) | 1 | 0 | 0 | 0 | 0 | excluded: NFT (D3) |
-| asset 327 #22, Wearables | all | 0 | 1 | excluded: NFT (D3) |  | n/a: unpriced | excluded: NFT (D3) | 0 | excluded: NFT (D3) | 1 | 0 | 0 | 0 | 0 | excluded: NFT (D3) |
-| asset 327 #22, Wearables | excl_low | 0 | 1 | excluded: NFT (D3) |  | n/a: unpriced | excluded: NFT (D3) | 0 | excluded: NFT (D3) | 1 | 0 | 0 | 0 | 0 | excluded: NFT (D3) |
-| asset 328 #23, Wearables | all | 0 | 3 | excluded: NFT (D3) |  | n/a: unpriced | excluded: NFT (D3) | 0 | excluded: NFT (D3) | 1 | 0 | 0 | 0 | 0 | excluded: NFT (D3) |
-| asset 328 #23, Wearables | excl_low | 0 | 3 | excluded: NFT (D3) |  | n/a: unpriced | excluded: NFT (D3) | 0 | excluded: NFT (D3) | 1 | 0 | 0 | 0 | 0 | excluded: NFT (D3) |
-| asset 329 #64, Wearables | all | 0 | 1 | excluded: NFT (D3) |  | n/a: unpriced | excluded: NFT (D3) | 0 | excluded: NFT (D3) | 1 | 0 | 0 | 0 | 0 | excluded: NFT (D3) |
-| asset 329 #64, Wearables | excl_low | 0 | 1 | excluded: NFT (D3) |  | n/a: unpriced | excluded: NFT (D3) | 0 | excluded: NFT (D3) | 1 | 0 | 0 | 0 | 0 | excluded: NFT (D3) |
-| asset 330 #69, Wearables | all | 0 | 1 | excluded: NFT (D3) |  | n/a: unpriced | excluded: NFT (D3) | 0 | excluded: NFT (D3) | 1 | 0 | 0 | 0 | 0 | excluded: NFT (D3) |
-| asset 330 #69, Wearables | excl_low | 0 | 1 | excluded: NFT (D3) |  | n/a: unpriced | excluded: NFT (D3) | 0 | excluded: NFT (D3) | 1 | 0 | 0 | 0 | 0 | excluded: NFT (D3) |
-| asset 331 #6713, Other NFTs | all | 0 | 1 | excluded: NFT (D3) |  | n/a: unpriced | excluded: NFT (D3) | 0 | excluded: NFT (D3) | 1 | 0 | 0 | 0 | 0 | excluded: NFT (D3) |
-| asset 331 #6713, Other NFTs | excl_low | 0 | 1 | excluded: NFT (D3) |  | n/a: unpriced | excluded: NFT (D3) | 0 | excluded: NFT (D3) | 1 | 0 | 0 | 0 | 0 | excluded: NFT (D3) |
-| asset 332 #6842, Other NFTs | all | 0 | 1 | excluded: NFT (D3) |  | n/a: unpriced | excluded: NFT (D3) | 0 | excluded: NFT (D3) | 1 | 0 | 0 | 0 | 0 | excluded: NFT (D3) |
-| asset 332 #6842, Other NFTs | excl_low | 0 | 1 | excluded: NFT (D3) |  | n/a: unpriced | excluded: NFT (D3) | 0 | excluded: NFT (D3) | 1 | 0 | 0 | 0 | 0 | excluded: NFT (D3) |
-| asset 333 #8813, Other NFTs | all | 0 | 1 | excluded: NFT (D3) |  | n/a: unpriced | excluded: NFT (D3) | 0 | excluded: NFT (D3) | 1 | 0 | 0 | 0 | 0 | excluded: NFT (D3) |
-| asset 333 #8813, Other NFTs | excl_low | 0 | 1 | excluded: NFT (D3) |  | n/a: unpriced | excluded: NFT (D3) | 0 | excluded: NFT (D3) | 1 | 0 | 0 | 0 | 0 | excluded: NFT (D3) |
-| asset 334 #16028, Other NFTs | all | 0 | 1 | excluded: NFT (D3) |  | n/a: unpriced | excluded: NFT (D3) | 0 | excluded: NFT (D3) | 1 | 0 | 0 | 0 | 0 | excluded: NFT (D3) |
-| asset 334 #16028, Other NFTs | excl_low | 0 | 1 | excluded: NFT (D3) |  | n/a: unpriced | excluded: NFT (D3) | 0 | excluded: NFT (D3) | 1 | 0 | 0 | 0 | 0 | excluded: NFT (D3) |
-| asset 335 #16544, Other NFTs | all | 0 | 1 | excluded: NFT (D3) |  | n/a: unpriced | excluded: NFT (D3) | 0 | excluded: NFT (D3) | 1 | 0 | 0 | 0 | 0 | excluded: NFT (D3) |
-| asset 335 #16544, Other NFTs | excl_low | 0 | 1 | excluded: NFT (D3) |  | n/a: unpriced | excluded: NFT (D3) | 0 | excluded: NFT (D3) | 1 | 0 | 0 | 0 | 0 | excluded: NFT (D3) |
-| asset 336 #16563, Other NFTs | all | 0 | 1 | excluded: NFT (D3) |  | n/a: unpriced | excluded: NFT (D3) | 0 | excluded: NFT (D3) | 1 | 0 | 0 | 0 | 0 | excluded: NFT (D3) |
-| asset 336 #16563, Other NFTs | excl_low | 0 | 1 | excluded: NFT (D3) |  | n/a: unpriced | excluded: NFT (D3) | 0 | excluded: NFT (D3) | 1 | 0 | 0 | 0 | 0 | excluded: NFT (D3) |
-| asset 337 #17519, Other NFTs | all | 0 | 1 | excluded: NFT (D3) |  | n/a: unpriced | excluded: NFT (D3) | 0 | excluded: NFT (D3) | 1 | 0 | 0 | 0 | 0 | excluded: NFT (D3) |
-| asset 337 #17519, Other NFTs | excl_low | 0 | 1 | excluded: NFT (D3) |  | n/a: unpriced | excluded: NFT (D3) | 0 | excluded: NFT (D3) | 1 | 0 | 0 | 0 | 0 | excluded: NFT (D3) |
-| asset 351 #3033, Gotchis and portals | all | 0 | 1 | excluded: NFT (D3) |  | n/a: unpriced | excluded: NFT (D3) | 0 | excluded: NFT (D3) | 1 | 0 | 0 | 0 | 0 | excluded: NFT (D3) |
-| asset 351 #3033, Gotchis and portals | excl_low | 0 | 1 | excluded: NFT (D3) |  | n/a: unpriced | excluded: NFT (D3) | 0 | excluded: NFT (D3) | 1 | 0 | 0 | 0 | 0 | excluded: NFT (D3) |
-| asset 352 #5041, Gotchis and portals | all | 0 | 1 | excluded: NFT (D3) |  | n/a: unpriced | excluded: NFT (D3) | 0 | excluded: NFT (D3) | 1 | 0 | 0 | 0 | 0 | excluded: NFT (D3) |
-| asset 352 #5041, Gotchis and portals | excl_low | 0 | 1 | excluded: NFT (D3) |  | n/a: unpriced | excluded: NFT (D3) | 0 | excluded: NFT (D3) | 1 | 0 | 0 | 0 | 0 | excluded: NFT (D3) |
-| asset 353 #5402, Gotchis and portals | all | 0 | 1 | excluded: NFT (D3) |  | n/a: unpriced | excluded: NFT (D3) | 0 | excluded: NFT (D3) | 1 | 0 | 0 | 0 | 0 | excluded: NFT (D3) |
-| asset 353 #5402, Gotchis and portals | excl_low | 0 | 1 | excluded: NFT (D3) |  | n/a: unpriced | excluded: NFT (D3) | 0 | excluded: NFT (D3) | 1 | 0 | 0 | 0 | 0 | excluded: NFT (D3) |
-| asset 354 #6701, Gotchis and portals | all | 0 | 1 | excluded: NFT (D3) |  | n/a: unpriced | excluded: NFT (D3) | 0 | excluded: NFT (D3) | 1 | 0 | 0 | 0 | 0 | excluded: NFT (D3) |
-| asset 354 #6701, Gotchis and portals | excl_low | 0 | 1 | excluded: NFT (D3) |  | n/a: unpriced | excluded: NFT (D3) | 0 | excluded: NFT (D3) | 1 | 0 | 0 | 0 | 0 | excluded: NFT (D3) |
-| asset 355 #7298, Gotchis and portals | all | 0 | 1 | excluded: NFT (D3) |  | n/a: unpriced | excluded: NFT (D3) | 0 | excluded: NFT (D3) | 1 | 0 | 0 | 0 | 0 | excluded: NFT (D3) |
-| asset 355 #7298, Gotchis and portals | excl_low | 0 | 1 | excluded: NFT (D3) |  | n/a: unpriced | excluded: NFT (D3) | 0 | excluded: NFT (D3) | 1 | 0 | 0 | 0 | 0 | excluded: NFT (D3) |
-| asset 356 #8461, Gotchis and portals | all | 0 | 1 | excluded: NFT (D3) |  | n/a: unpriced | excluded: NFT (D3) | 0 | excluded: NFT (D3) | 1 | 0 | 0 | 0 | 0 | excluded: NFT (D3) |
-| asset 356 #8461, Gotchis and portals | excl_low | 0 | 1 | excluded: NFT (D3) |  | n/a: unpriced | excluded: NFT (D3) | 0 | excluded: NFT (D3) | 1 | 0 | 0 | 0 | 0 | excluded: NFT (D3) |
-| asset 357 #8532, Gotchis and portals | all | 0 | 1 | excluded: NFT (D3) |  | n/a: unpriced | excluded: NFT (D3) | 0 | excluded: NFT (D3) | 1 | 0 | 0 | 0 | 0 | excluded: NFT (D3) |
-| asset 357 #8532, Gotchis and portals | excl_low | 0 | 1 | excluded: NFT (D3) |  | n/a: unpriced | excluded: NFT (D3) | 0 | excluded: NFT (D3) | 1 | 0 | 0 | 0 | 0 | excluded: NFT (D3) |
-| asset 358 #9934, Gotchis and portals | all | 0 | 1 | excluded: NFT (D3) |  | n/a: unpriced | excluded: NFT (D3) | 0 | excluded: NFT (D3) | 1 | 0 | 0 | 0 | 0 | excluded: NFT (D3) |
-| asset 358 #9934, Gotchis and portals | excl_low | 0 | 1 | excluded: NFT (D3) |  | n/a: unpriced | excluded: NFT (D3) | 0 | excluded: NFT (D3) | 1 | 0 | 0 | 0 | 0 | excluded: NFT (D3) |
-| asset 359 #10478, Gotchis and portals | all | 0 | 1 | excluded: NFT (D3) |  | n/a: unpriced | excluded: NFT (D3) | 0 | excluded: NFT (D3) | 1 | 0 | 0 | 0 | 0 | excluded: NFT (D3) |
-| asset 359 #10478, Gotchis and portals | excl_low | 0 | 1 | excluded: NFT (D3) |  | n/a: unpriced | excluded: NFT (D3) | 0 | excluded: NFT (D3) | 1 | 0 | 0 | 0 | 0 | excluded: NFT (D3) |
-| asset 360 #10503, Gotchis and portals | all | 0 | 1 | excluded: NFT (D3) |  | n/a: unpriced | excluded: NFT (D3) | 0 | excluded: NFT (D3) | 1 | 0 | 0 | 0 | 0 | excluded: NFT (D3) |
-| asset 360 #10503, Gotchis and portals | excl_low | 0 | 1 | excluded: NFT (D3) |  | n/a: unpriced | excluded: NFT (D3) | 0 | excluded: NFT (D3) | 1 | 0 | 0 | 0 | 0 | excluded: NFT (D3) |
-| asset 361 #12302, Gotchis and portals | all | 0 | 1 | excluded: NFT (D3) |  | n/a: unpriced | excluded: NFT (D3) | 0 | excluded: NFT (D3) | 1 | 0 | 0 | 0 | 0 | excluded: NFT (D3) |
-| asset 361 #12302, Gotchis and portals | excl_low | 0 | 1 | excluded: NFT (D3) |  | n/a: unpriced | excluded: NFT (D3) | 0 | excluded: NFT (D3) | 1 | 0 | 0 | 0 | 0 | excluded: NFT (D3) |
-| asset 362 #12444, Gotchis and portals | all | 0 | 1 | excluded: NFT (D3) |  | n/a: unpriced | excluded: NFT (D3) | 0 | excluded: NFT (D3) | 1 | 0 | 0 | 0 | 0 | excluded: NFT (D3) |
-| asset 362 #12444, Gotchis and portals | excl_low | 0 | 1 | excluded: NFT (D3) |  | n/a: unpriced | excluded: NFT (D3) | 0 | excluded: NFT (D3) | 1 | 0 | 0 | 0 | 0 | excluded: NFT (D3) |
-| asset 363 #14314, Gotchis and portals | all | 0 | 1 | excluded: NFT (D3) |  | n/a: unpriced | excluded: NFT (D3) | 0 | excluded: NFT (D3) | 1 | 0 | 0 | 0 | 0 | excluded: NFT (D3) |
-| asset 363 #14314, Gotchis and portals | excl_low | 0 | 1 | excluded: NFT (D3) |  | n/a: unpriced | excluded: NFT (D3) | 0 | excluded: NFT (D3) | 1 | 0 | 0 | 0 | 0 | excluded: NFT (D3) |
-| asset 364 #14338, Gotchis and portals | all | 0 | 1 | excluded: NFT (D3) |  | n/a: unpriced | excluded: NFT (D3) | 0 | excluded: NFT (D3) | 1 | 0 | 0 | 0 | 0 | excluded: NFT (D3) |
-| asset 364 #14338, Gotchis and portals | excl_low | 0 | 1 | excluded: NFT (D3) |  | n/a: unpriced | excluded: NFT (D3) | 0 | excluded: NFT (D3) | 1 | 0 | 0 | 0 | 0 | excluded: NFT (D3) |
-| asset 365 #15017, Gotchis and portals | all | 0 | 1 | excluded: NFT (D3) |  | n/a: unpriced | excluded: NFT (D3) | 0 | excluded: NFT (D3) | 1 | 0 | 0 | 0 | 0 | excluded: NFT (D3) |
-| asset 365 #15017, Gotchis and portals | excl_low | 0 | 1 | excluded: NFT (D3) |  | n/a: unpriced | excluded: NFT (D3) | 0 | excluded: NFT (D3) | 1 | 0 | 0 | 0 | 0 | excluded: NFT (D3) |
-| asset 366 #15486, Gotchis and portals | all | 0 | 1 | excluded: NFT (D3) |  | n/a: unpriced | excluded: NFT (D3) | 0 | excluded: NFT (D3) | 1 | 0 | 0 | 0 | 0 | excluded: NFT (D3) |
-| asset 366 #15486, Gotchis and portals | excl_low | 0 | 1 | excluded: NFT (D3) |  | n/a: unpriced | excluded: NFT (D3) | 0 | excluded: NFT (D3) | 1 | 0 | 0 | 0 | 0 | excluded: NFT (D3) |
-| asset 367 #16263, Gotchis and portals | all | 0 | 1 | excluded: NFT (D3) |  | n/a: unpriced | excluded: NFT (D3) | 0 | excluded: NFT (D3) | 1 | 0 | 0 | 0 | 0 | excluded: NFT (D3) |
-| asset 367 #16263, Gotchis and portals | excl_low | 0 | 1 | excluded: NFT (D3) |  | n/a: unpriced | excluded: NFT (D3) | 0 | excluded: NFT (D3) | 1 | 0 | 0 | 0 | 0 | excluded: NFT (D3) |
-| asset 368 #16371, Gotchis and portals | all | 0 | 1 | excluded: NFT (D3) |  | n/a: unpriced | excluded: NFT (D3) | 0 | excluded: NFT (D3) | 1 | 0 | 0 | 0 | 0 | excluded: NFT (D3) |
-| asset 368 #16371, Gotchis and portals | excl_low | 0 | 1 | excluded: NFT (D3) |  | n/a: unpriced | excluded: NFT (D3) | 0 | excluded: NFT (D3) | 1 | 0 | 0 | 0 | 0 | excluded: NFT (D3) |
-| asset 369 #19425, Gotchis and portals | all | 0 | 1 | excluded: NFT (D3) |  | n/a: unpriced | excluded: NFT (D3) | 0 | excluded: NFT (D3) | 1 | 0 | 0 | 0 | 0 | excluded: NFT (D3) |
-| asset 369 #19425, Gotchis and portals | excl_low | 0 | 1 | excluded: NFT (D3) |  | n/a: unpriced | excluded: NFT (D3) | 0 | excluded: NFT (D3) | 1 | 0 | 0 | 0 | 0 | excluded: NFT (D3) |
-| asset 370 #22899, Gotchis and portals | all | 0 | 1 | excluded: NFT (D3) |  | n/a: unpriced | excluded: NFT (D3) | 0 | excluded: NFT (D3) | 1 | 0 | 0 | 0 | 0 | excluded: NFT (D3) |
-| asset 370 #22899, Gotchis and portals | excl_low | 0 | 1 | excluded: NFT (D3) |  | n/a: unpriced | excluded: NFT (D3) | 0 | excluded: NFT (D3) | 1 | 0 | 0 | 0 | 0 | excluded: NFT (D3) |
-| asset 371 #23336, Gotchis and portals | all | 0 | 1 | excluded: NFT (D3) |  | n/a: unpriced | excluded: NFT (D3) | 0 | excluded: NFT (D3) | 1 | 0 | 0 | 0 | 0 | excluded: NFT (D3) |
-| asset 371 #23336, Gotchis and portals | excl_low | 0 | 1 | excluded: NFT (D3) |  | n/a: unpriced | excluded: NFT (D3) | 0 | excluded: NFT (D3) | 1 | 0 | 0 | 0 | 0 | excluded: NFT (D3) |
-| asset 372 #23965, Gotchis and portals | all | 0 | 1 | excluded: NFT (D3) |  | n/a: unpriced | excluded: NFT (D3) | 0 | excluded: NFT (D3) | 1 | 0 | 0 | 0 | 0 | excluded: NFT (D3) |
-| asset 372 #23965, Gotchis and portals | excl_low | 0 | 1 | excluded: NFT (D3) |  | n/a: unpriced | excluded: NFT (D3) | 0 | excluded: NFT (D3) | 1 | 0 | 0 | 0 | 0 | excluded: NFT (D3) |
+| asset 35 #8484, Other NFTs | all | 0 | 1 | excluded: NFT (D3) | excluded: NFT (D3) | n/a: unpriced | excluded: NFT (D3) | 0 | excluded: NFT (D3) | 0 | 0 | 1 | 0 | 0 | excluded: NFT (D3) |
+| asset 35 #8484, Other NFTs | excl_low | 0 | 1 | excluded: NFT (D3) | excluded: NFT (D3) | n/a: unpriced | excluded: NFT (D3) | 0 | excluded: NFT (D3) | 0 | 0 | 1 | 0 | 0 | excluded: NFT (D3) |
+| asset 40 #10, Installations | all | 0 | 7 | excluded: NFT (D3) | excluded: NFT (D3) | n/a: unpriced | excluded: NFT (D3) | 0 | excluded: NFT (D3) | 1 | 0 | 2 | 0 | 0 | excluded: NFT (D3) |
+| asset 40 #10, Installations | excl_low | 0 | 7 | excluded: NFT (D3) | excluded: NFT (D3) | n/a: unpriced | excluded: NFT (D3) | 0 | excluded: NFT (D3) | 1 | 0 | 2 | 0 | 0 | excluded: NFT (D3) |
+| asset 41 #25, Installations | all | 0 | 1 | excluded: NFT (D3) | excluded: NFT (D3) | n/a: unpriced | excluded: NFT (D3) | 0 | excluded: NFT (D3) | 1 | 0 | 0 | 0 | 0 | excluded: NFT (D3) |
+| asset 41 #25, Installations | excl_low | 0 | 1 | excluded: NFT (D3) | excluded: NFT (D3) | n/a: unpriced | excluded: NFT (D3) | 0 | excluded: NFT (D3) | 1 | 0 | 0 | 0 | 0 | excluded: NFT (D3) |
+| asset 42 #26, Installations | all | 0 | 1 | excluded: NFT (D3) | excluded: NFT (D3) | n/a: unpriced | excluded: NFT (D3) | 0 | excluded: NFT (D3) | 1 | 0 | 0 | 0 | 0 | excluded: NFT (D3) |
+| asset 42 #26, Installations | excl_low | 0 | 1 | excluded: NFT (D3) | excluded: NFT (D3) | n/a: unpriced | excluded: NFT (D3) | 0 | excluded: NFT (D3) | 1 | 0 | 0 | 0 | 0 | excluded: NFT (D3) |
+| asset 43 #31, Installations | all | 0 | 1 | excluded: NFT (D3) | excluded: NFT (D3) | n/a: unpriced | excluded: NFT (D3) | 0 | excluded: NFT (D3) | 1 | 0 | 0 | 0 | 0 | excluded: NFT (D3) |
+| asset 43 #31, Installations | excl_low | 0 | 1 | excluded: NFT (D3) | excluded: NFT (D3) | n/a: unpriced | excluded: NFT (D3) | 0 | excluded: NFT (D3) | 1 | 0 | 0 | 0 | 0 | excluded: NFT (D3) |
+| asset 44 #65, Installations | all | 0 | 2 | excluded: NFT (D3) | excluded: NFT (D3) | n/a: unpriced | excluded: NFT (D3) | 0 | excluded: NFT (D3) | 1 | 0 | 0 | 0 | 0 | excluded: NFT (D3) |
+| asset 44 #65, Installations | excl_low | 0 | 2 | excluded: NFT (D3) | excluded: NFT (D3) | n/a: unpriced | excluded: NFT (D3) | 0 | excluded: NFT (D3) | 1 | 0 | 0 | 0 | 0 | excluded: NFT (D3) |
+| asset 45 #74, Installations | all | 0 | 4 | excluded: NFT (D3) | excluded: NFT (D3) | n/a: unpriced | excluded: NFT (D3) | 0 | excluded: NFT (D3) | 1 | 0 | 0 | 0 | 0 | excluded: NFT (D3) |
+| asset 45 #74, Installations | excl_low | 0 | 4 | excluded: NFT (D3) | excluded: NFT (D3) | n/a: unpriced | excluded: NFT (D3) | 0 | excluded: NFT (D3) | 1 | 0 | 0 | 0 | 0 | excluded: NFT (D3) |
+| asset 46 #145, Installations | all | 0 | 30 | excluded: NFT (D3) | excluded: NFT (D3) | n/a: unpriced | excluded: NFT (D3) | 0 | excluded: NFT (D3) | 1 | 0 | 1 | 0 | 0 | excluded: NFT (D3) |
+| asset 46 #145, Installations | excl_low | 0 | 30 | excluded: NFT (D3) | excluded: NFT (D3) | n/a: unpriced | excluded: NFT (D3) | 0 | excluded: NFT (D3) | 1 | 0 | 1 | 0 | 0 | excluded: NFT (D3) |
+| asset 51 #8, Tiles | all | 0 | 3 | excluded: NFT (D3) | excluded: NFT (D3) | n/a: unpriced | excluded: NFT (D3) | 0 | excluded: NFT (D3) | 1 | 0 | 2 | 0 | 0 | excluded: NFT (D3) |
+| asset 51 #8, Tiles | excl_low | 0 | 3 | excluded: NFT (D3) | excluded: NFT (D3) | n/a: unpriced | excluded: NFT (D3) | 0 | excluded: NFT (D3) | 1 | 0 | 2 | 0 | 0 | excluded: NFT (D3) |
+| asset 53 #7565, Parcels | all | 0 | 1 | excluded: NFT (D3) | excluded: NFT (D3) | n/a: unpriced | excluded: NFT (D3) | 0 | excluded: NFT (D3) | 1 | 0 | 0 | 0 | 0 | excluded: NFT (D3) |
+| asset 53 #7565, Parcels | excl_low | 0 | 1 | excluded: NFT (D3) | excluded: NFT (D3) | n/a: unpriced | excluded: NFT (D3) | 0 | excluded: NFT (D3) | 1 | 0 | 0 | 0 | 0 | excluded: NFT (D3) |
+| asset 54 #9919, Parcels | all | 0 | 1 | excluded: NFT (D3) | excluded: NFT (D3) | n/a: unpriced | excluded: NFT (D3) | 0 | excluded: NFT (D3) | 1 | 0 | 0 | 0 | 0 | excluded: NFT (D3) |
+| asset 54 #9919, Parcels | excl_low | 0 | 1 | excluded: NFT (D3) | excluded: NFT (D3) | n/a: unpriced | excluded: NFT (D3) | 0 | excluded: NFT (D3) | 1 | 0 | 0 | 0 | 0 | excluded: NFT (D3) |
+| asset 55 #10523, Parcels | all | 0 | 1 | excluded: NFT (D3) | excluded: NFT (D3) | n/a: unpriced | excluded: NFT (D3) | 0 | excluded: NFT (D3) | 1 | 0 | 0 | 0 | 0 | excluded: NFT (D3) |
+| asset 55 #10523, Parcels | excl_low | 0 | 1 | excluded: NFT (D3) | excluded: NFT (D3) | n/a: unpriced | excluded: NFT (D3) | 0 | excluded: NFT (D3) | 1 | 0 | 0 | 0 | 0 | excluded: NFT (D3) |
+| asset 56 #10739, Parcels | all | 0 | 1 | excluded: NFT (D3) | excluded: NFT (D3) | n/a: unpriced | excluded: NFT (D3) | 0 | excluded: NFT (D3) | 1 | 0 | 0 | 0 | 0 | excluded: NFT (D3) |
+| asset 56 #10739, Parcels | excl_low | 0 | 1 | excluded: NFT (D3) | excluded: NFT (D3) | n/a: unpriced | excluded: NFT (D3) | 0 | excluded: NFT (D3) | 1 | 0 | 0 | 0 | 0 | excluded: NFT (D3) |
+| asset 57 #10839, Parcels | all | 0 | 1 | excluded: NFT (D3) | excluded: NFT (D3) | n/a: unpriced | excluded: NFT (D3) | 0 | excluded: NFT (D3) | 1 | 0 | 0 | 0 | 0 | excluded: NFT (D3) |
+| asset 57 #10839, Parcels | excl_low | 0 | 1 | excluded: NFT (D3) | excluded: NFT (D3) | n/a: unpriced | excluded: NFT (D3) | 0 | excluded: NFT (D3) | 1 | 0 | 0 | 0 | 0 | excluded: NFT (D3) |
+| asset 58 #13596, Parcels | all | 0 | 1 | excluded: NFT (D3) | excluded: NFT (D3) | n/a: unpriced | excluded: NFT (D3) | 0 | excluded: NFT (D3) | 1 | 0 | 0 | 0 | 0 | excluded: NFT (D3) |
+| asset 58 #13596, Parcels | excl_low | 0 | 1 | excluded: NFT (D3) | excluded: NFT (D3) | n/a: unpriced | excluded: NFT (D3) | 0 | excluded: NFT (D3) | 1 | 0 | 0 | 0 | 0 | excluded: NFT (D3) |
+| asset 59 #14357, Parcels | all | 0 | 1 | excluded: NFT (D3) | excluded: NFT (D3) | n/a: unpriced | excluded: NFT (D3) | 0 | excluded: NFT (D3) | 1 | 0 | 0 | 0 | 0 | excluded: NFT (D3) |
+| asset 59 #14357, Parcels | excl_low | 0 | 1 | excluded: NFT (D3) | excluded: NFT (D3) | n/a: unpriced | excluded: NFT (D3) | 0 | excluded: NFT (D3) | 1 | 0 | 0 | 0 | 0 | excluded: NFT (D3) |
+| asset 60 #14719, Parcels | all | 0 | 1 | excluded: NFT (D3) | excluded: NFT (D3) | n/a: unpriced | excluded: NFT (D3) | 0 | excluded: NFT (D3) | 1 | 0 | 0 | 0 | 0 | excluded: NFT (D3) |
+| asset 60 #14719, Parcels | excl_low | 0 | 1 | excluded: NFT (D3) | excluded: NFT (D3) | n/a: unpriced | excluded: NFT (D3) | 0 | excluded: NFT (D3) | 1 | 0 | 0 | 0 | 0 | excluded: NFT (D3) |
+| asset 61 #16100, Parcels | all | 0 | 1 | excluded: NFT (D3) | excluded: NFT (D3) | n/a: unpriced | excluded: NFT (D3) | 0 | excluded: NFT (D3) | 1 | 0 | 0 | 0 | 0 | excluded: NFT (D3) |
+| asset 61 #16100, Parcels | excl_low | 0 | 1 | excluded: NFT (D3) | excluded: NFT (D3) | n/a: unpriced | excluded: NFT (D3) | 0 | excluded: NFT (D3) | 1 | 0 | 0 | 0 | 0 | excluded: NFT (D3) |
+| asset 62 #16662, Parcels | all | 0 | 1 | excluded: NFT (D3) | excluded: NFT (D3) | n/a: unpriced | excluded: NFT (D3) | 0 | excluded: NFT (D3) | 1 | 0 | 0 | 0 | 0 | excluded: NFT (D3) |
+| asset 62 #16662, Parcels | excl_low | 0 | 1 | excluded: NFT (D3) | excluded: NFT (D3) | n/a: unpriced | excluded: NFT (D3) | 0 | excluded: NFT (D3) | 1 | 0 | 0 | 0 | 0 | excluded: NFT (D3) |
+| asset 63 #17845, Parcels | all | 0 | 1 | excluded: NFT (D3) | excluded: NFT (D3) | n/a: unpriced | excluded: NFT (D3) | 0 | excluded: NFT (D3) | 1 | 0 | 0 | 0 | 0 | excluded: NFT (D3) |
+| asset 63 #17845, Parcels | excl_low | 0 | 1 | excluded: NFT (D3) | excluded: NFT (D3) | n/a: unpriced | excluded: NFT (D3) | 0 | excluded: NFT (D3) | 1 | 0 | 0 | 0 | 0 | excluded: NFT (D3) |
+| asset 64 #18540, Parcels | all | 0 | 1 | excluded: NFT (D3) | excluded: NFT (D3) | n/a: unpriced | excluded: NFT (D3) | 0 | excluded: NFT (D3) | 1 | 0 | 0 | 0 | 0 | excluded: NFT (D3) |
+| asset 64 #18540, Parcels | excl_low | 0 | 1 | excluded: NFT (D3) | excluded: NFT (D3) | n/a: unpriced | excluded: NFT (D3) | 0 | excluded: NFT (D3) | 1 | 0 | 0 | 0 | 0 | excluded: NFT (D3) |
+| asset 65 #18634, Parcels | all | 0 | 1 | excluded: NFT (D3) | excluded: NFT (D3) | n/a: unpriced | excluded: NFT (D3) | 0 | excluded: NFT (D3) | 1 | 0 | 0 | 0 | 0 | excluded: NFT (D3) |
+| asset 65 #18634, Parcels | excl_low | 0 | 1 | excluded: NFT (D3) | excluded: NFT (D3) | n/a: unpriced | excluded: NFT (D3) | 0 | excluded: NFT (D3) | 1 | 0 | 0 | 0 | 0 | excluded: NFT (D3) |
+| asset 66 #19879, Parcels | all | 0 | 1 | excluded: NFT (D3) | excluded: NFT (D3) | n/a: unpriced | excluded: NFT (D3) | 0 | excluded: NFT (D3) | 1 | 0 | 0 | 0 | 0 | excluded: NFT (D3) |
+| asset 66 #19879, Parcels | excl_low | 0 | 1 | excluded: NFT (D3) | excluded: NFT (D3) | n/a: unpriced | excluded: NFT (D3) | 0 | excluded: NFT (D3) | 1 | 0 | 0 | 0 | 0 | excluded: NFT (D3) |
+| asset 67 #20335, Parcels | all | 0 | 1 | excluded: NFT (D3) | excluded: NFT (D3) | n/a: unpriced | excluded: NFT (D3) | 0 | excluded: NFT (D3) | 1 | 0 | 0 | 0 | 0 | excluded: NFT (D3) |
+| asset 67 #20335, Parcels | excl_low | 0 | 1 | excluded: NFT (D3) | excluded: NFT (D3) | n/a: unpriced | excluded: NFT (D3) | 0 | excluded: NFT (D3) | 1 | 0 | 0 | 0 | 0 | excluded: NFT (D3) |
+| asset 68 #20340, Parcels | all | 0 | 1 | excluded: NFT (D3) | excluded: NFT (D3) | n/a: unpriced | excluded: NFT (D3) | 0 | excluded: NFT (D3) | 1 | 0 | 0 | 0 | 0 | excluded: NFT (D3) |
+| asset 68 #20340, Parcels | excl_low | 0 | 1 | excluded: NFT (D3) | excluded: NFT (D3) | n/a: unpriced | excluded: NFT (D3) | 0 | excluded: NFT (D3) | 1 | 0 | 0 | 0 | 0 | excluded: NFT (D3) |
+| asset 69 #20654, Parcels | all | 0 | 1 | excluded: NFT (D3) | excluded: NFT (D3) | n/a: unpriced | excluded: NFT (D3) | 0 | excluded: NFT (D3) | 1 | 0 | 0 | 0 | 0 | excluded: NFT (D3) |
+| asset 69 #20654, Parcels | excl_low | 0 | 1 | excluded: NFT (D3) | excluded: NFT (D3) | n/a: unpriced | excluded: NFT (D3) | 0 | excluded: NFT (D3) | 1 | 0 | 0 | 0 | 0 | excluded: NFT (D3) |
+| asset 70 #21221, Parcels | all | 0 | 1 | excluded: NFT (D3) | excluded: NFT (D3) | n/a: unpriced | excluded: NFT (D3) | 0 | excluded: NFT (D3) | 1 | 0 | 0 | 0 | 0 | excluded: NFT (D3) |
+| asset 70 #21221, Parcels | excl_low | 0 | 1 | excluded: NFT (D3) | excluded: NFT (D3) | n/a: unpriced | excluded: NFT (D3) | 0 | excluded: NFT (D3) | 1 | 0 | 0 | 0 | 0 | excluded: NFT (D3) |
+| asset 71 #22361, Parcels | all | 0 | 1 | excluded: NFT (D3) | excluded: NFT (D3) | n/a: unpriced | excluded: NFT (D3) | 0 | excluded: NFT (D3) | 1 | 0 | 0 | 0 | 0 | excluded: NFT (D3) |
+| asset 71 #22361, Parcels | excl_low | 0 | 1 | excluded: NFT (D3) | excluded: NFT (D3) | n/a: unpriced | excluded: NFT (D3) | 0 | excluded: NFT (D3) | 1 | 0 | 0 | 0 | 0 | excluded: NFT (D3) |
+| asset 72 #22654, Parcels | all | 0 | 1 | excluded: NFT (D3) | excluded: NFT (D3) | n/a: unpriced | excluded: NFT (D3) | 0 | excluded: NFT (D3) | 1 | 0 | 0 | 0 | 0 | excluded: NFT (D3) |
+| asset 72 #22654, Parcels | excl_low | 0 | 1 | excluded: NFT (D3) | excluded: NFT (D3) | n/a: unpriced | excluded: NFT (D3) | 0 | excluded: NFT (D3) | 1 | 0 | 0 | 0 | 0 | excluded: NFT (D3) |
+| asset 73 #23482, Parcels | all | 0 | 1 | excluded: NFT (D3) | excluded: NFT (D3) | n/a: unpriced | excluded: NFT (D3) | 0 | excluded: NFT (D3) | 1 | 0 | 0 | 0 | 0 | excluded: NFT (D3) |
+| asset 73 #23482, Parcels | excl_low | 0 | 1 | excluded: NFT (D3) | excluded: NFT (D3) | n/a: unpriced | excluded: NFT (D3) | 0 | excluded: NFT (D3) | 1 | 0 | 0 | 0 | 0 | excluded: NFT (D3) |
+| asset 74 #24097, Parcels | all | 0 | 1 | excluded: NFT (D3) | excluded: NFT (D3) | n/a: unpriced | excluded: NFT (D3) | 0 | excluded: NFT (D3) | 1 | 0 | 0 | 0 | 0 | excluded: NFT (D3) |
+| asset 74 #24097, Parcels | excl_low | 0 | 1 | excluded: NFT (D3) | excluded: NFT (D3) | n/a: unpriced | excluded: NFT (D3) | 0 | excluded: NFT (D3) | 1 | 0 | 0 | 0 | 0 | excluded: NFT (D3) |
+| asset 75 #26738, Parcels | all | 0 | 1 | excluded: NFT (D3) | excluded: NFT (D3) | n/a: unpriced | excluded: NFT (D3) | 0 | excluded: NFT (D3) | 1 | 0 | 0 | 0 | 0 | excluded: NFT (D3) |
+| asset 75 #26738, Parcels | excl_low | 0 | 1 | excluded: NFT (D3) | excluded: NFT (D3) | n/a: unpriced | excluded: NFT (D3) | 0 | excluded: NFT (D3) | 1 | 0 | 0 | 0 | 0 | excluded: NFT (D3) |
+| asset 76 #27174, Parcels | all | 0 | 1 | excluded: NFT (D3) | excluded: NFT (D3) | n/a: unpriced | excluded: NFT (D3) | 0 | excluded: NFT (D3) | 1 | 0 | 0 | 0 | 0 | excluded: NFT (D3) |
+| asset 76 #27174, Parcels | excl_low | 0 | 1 | excluded: NFT (D3) | excluded: NFT (D3) | n/a: unpriced | excluded: NFT (D3) | 0 | excluded: NFT (D3) | 1 | 0 | 0 | 0 | 0 | excluded: NFT (D3) |
+| asset 77 #28331, Parcels | all | 0 | 1 | excluded: NFT (D3) | excluded: NFT (D3) | n/a: unpriced | excluded: NFT (D3) | 0 | excluded: NFT (D3) | 1 | 0 | 0 | 0 | 0 | excluded: NFT (D3) |
+| asset 77 #28331, Parcels | excl_low | 0 | 1 | excluded: NFT (D3) | excluded: NFT (D3) | n/a: unpriced | excluded: NFT (D3) | 0 | excluded: NFT (D3) | 1 | 0 | 0 | 0 | 0 | excluded: NFT (D3) |
+| asset 78 #28620, Parcels | all | 0 | 1 | excluded: NFT (D3) | excluded: NFT (D3) | n/a: unpriced | excluded: NFT (D3) | 0 | excluded: NFT (D3) | 1 | 0 | 0 | 0 | 0 | excluded: NFT (D3) |
+| asset 78 #28620, Parcels | excl_low | 0 | 1 | excluded: NFT (D3) | excluded: NFT (D3) | n/a: unpriced | excluded: NFT (D3) | 0 | excluded: NFT (D3) | 1 | 0 | 0 | 0 | 0 | excluded: NFT (D3) |
+| asset 79 #30776, Parcels | all | 0 | 1 | excluded: NFT (D3) | excluded: NFT (D3) | n/a: unpriced | excluded: NFT (D3) | 0 | excluded: NFT (D3) | 1 | 0 | 0 | 0 | 0 | excluded: NFT (D3) |
+| asset 79 #30776, Parcels | excl_low | 0 | 1 | excluded: NFT (D3) | excluded: NFT (D3) | n/a: unpriced | excluded: NFT (D3) | 0 | excluded: NFT (D3) | 1 | 0 | 0 | 0 | 0 | excluded: NFT (D3) |
+| asset 80 #42819, Parcels | all | 0 | 1 | excluded: NFT (D3) | excluded: NFT (D3) | n/a: unpriced | excluded: NFT (D3) | 0 | excluded: NFT (D3) | 1 | 0 | 0 | 0 | 0 | excluded: NFT (D3) |
+| asset 80 #42819, Parcels | excl_low | 0 | 1 | excluded: NFT (D3) | excluded: NFT (D3) | n/a: unpriced | excluded: NFT (D3) | 0 | excluded: NFT (D3) | 1 | 0 | 0 | 0 | 0 | excluded: NFT (D3) |
+| asset 81 #44113, Parcels | all | 0 | 1 | excluded: NFT (D3) | excluded: NFT (D3) | n/a: unpriced | excluded: NFT (D3) | 0 | excluded: NFT (D3) | 1 | 0 | 0 | 0 | 0 | excluded: NFT (D3) |
+| asset 81 #44113, Parcels | excl_low | 0 | 1 | excluded: NFT (D3) | excluded: NFT (D3) | n/a: unpriced | excluded: NFT (D3) | 0 | excluded: NFT (D3) | 1 | 0 | 0 | 0 | 0 | excluded: NFT (D3) |
+| asset 82 #50901, Parcels | all | 0 | 1 | excluded: NFT (D3) | excluded: NFT (D3) | n/a: unpriced | excluded: NFT (D3) | 0 | excluded: NFT (D3) | 1 | 0 | 0 | 0 | 0 | excluded: NFT (D3) |
+| asset 82 #50901, Parcels | excl_low | 0 | 1 | excluded: NFT (D3) | excluded: NFT (D3) | n/a: unpriced | excluded: NFT (D3) | 0 | excluded: NFT (D3) | 1 | 0 | 0 | 0 | 0 | excluded: NFT (D3) |
+| asset 83 #51466, Parcels | all | 0 | 1 | excluded: NFT (D3) | excluded: NFT (D3) | n/a: unpriced | excluded: NFT (D3) | 0 | excluded: NFT (D3) | 1 | 0 | 0 | 0 | 0 | excluded: NFT (D3) |
+| asset 83 #51466, Parcels | excl_low | 0 | 1 | excluded: NFT (D3) | excluded: NFT (D3) | n/a: unpriced | excluded: NFT (D3) | 0 | excluded: NFT (D3) | 1 | 0 | 0 | 0 | 0 | excluded: NFT (D3) |
+| asset 90 #954, Gotchis and portals | all | 0 | 1 | excluded: NFT (D3) | excluded: NFT (D3) | n/a: unpriced | excluded: NFT (D3) | 0 | excluded: NFT (D3) | 1 | 0 | 0 | 0 | 0 | excluded: NFT (D3) |
+| asset 90 #954, Gotchis and portals | excl_low | 0 | 1 | excluded: NFT (D3) | excluded: NFT (D3) | n/a: unpriced | excluded: NFT (D3) | 0 | excluded: NFT (D3) | 1 | 0 | 0 | 0 | 0 | excluded: NFT (D3) |
+| asset 93 #25, Tiles | all | 0 | 2 | excluded: NFT (D3) | excluded: NFT (D3) | n/a: unpriced | excluded: NFT (D3) | 0 | excluded: NFT (D3) | 0 | 0 | 2 | 0 | 0 | excluded: NFT (D3) |
+| asset 93 #25, Tiles | excl_low | 0 | 2 | excluded: NFT (D3) | excluded: NFT (D3) | n/a: unpriced | excluded: NFT (D3) | 0 | excluded: NFT (D3) | 0 | 0 | 2 | 0 | 0 | excluded: NFT (D3) |
+| asset 100 #20, Tiles | all | 0 | 2 | excluded: NFT (D3) | excluded: NFT (D3) | n/a: unpriced | excluded: NFT (D3) | 0 | excluded: NFT (D3) | 0 | 0 | 2 | 0 | 0 | excluded: NFT (D3) |
+| asset 100 #20, Tiles | excl_low | 0 | 2 | excluded: NFT (D3) | excluded: NFT (D3) | n/a: unpriced | excluded: NFT (D3) | 0 | excluded: NFT (D3) | 0 | 0 | 2 | 0 | 0 | excluded: NFT (D3) |
+| asset 102 #28, Tiles | all | 0 | 2 | excluded: NFT (D3) | excluded: NFT (D3) | n/a: unpriced | excluded: NFT (D3) | 0 | excluded: NFT (D3) | 0 | 0 | 1 | 0 | 0 | excluded: NFT (D3) |
+| asset 102 #28, Tiles | excl_low | 0 | 2 | excluded: NFT (D3) | excluded: NFT (D3) | n/a: unpriced | excluded: NFT (D3) | 0 | excluded: NFT (D3) | 0 | 0 | 1 | 0 | 0 | excluded: NFT (D3) |
+| asset 117 #20728, Other NFTs | all | 0 | 1 | excluded: NFT (D3) | excluded: NFT (D3) | n/a: unpriced | excluded: NFT (D3) | 0 | excluded: NFT (D3) | 0 | 0 | 1 | 0 | 0 | excluded: NFT (D3) |
+| asset 117 #20728, Other NFTs | excl_low | 0 | 1 | excluded: NFT (D3) | excluded: NFT (D3) | n/a: unpriced | excluded: NFT (D3) | 0 | excluded: NFT (D3) | 0 | 0 | 1 | 0 | 0 | excluded: NFT (D3) |
+| asset 154 #22774, Other NFTs | all | 0 | 1 | excluded: NFT (D3) | excluded: NFT (D3) | n/a: unpriced | excluded: NFT (D3) | 0 | excluded: NFT (D3) | 0 | 0 | 1 | 0 | 0 | excluded: NFT (D3) |
+| asset 154 #22774, Other NFTs | excl_low | 0 | 1 | excluded: NFT (D3) | excluded: NFT (D3) | n/a: unpriced | excluded: NFT (D3) | 0 | excluded: NFT (D3) | 0 | 0 | 1 | 0 | 0 | excluded: NFT (D3) |
+| asset 166 #354, Forge items | all | 0 | 10 | excluded: NFT (D3) | excluded: NFT (D3) | n/a: unpriced | excluded: NFT (D3) | 0 | excluded: NFT (D3) | 1 | 0 | 1 | 0 | 0 | excluded: NFT (D3) |
+| asset 166 #354, Forge items | excl_low | 0 | 10 | excluded: NFT (D3) | excluded: NFT (D3) | n/a: unpriced | excluded: NFT (D3) | 0 | excluded: NFT (D3) | 1 | 0 | 1 | 0 | 0 | excluded: NFT (D3) |
+| asset 167 #355, Forge items | all | 0 | 1 | excluded: NFT (D3) | excluded: NFT (D3) | n/a: unpriced | excluded: NFT (D3) | 0 | excluded: NFT (D3) | 1 | 0 | 0 | 0 | 0 | excluded: NFT (D3) |
+| asset 167 #355, Forge items | excl_low | 0 | 1 | excluded: NFT (D3) | excluded: NFT (D3) | n/a: unpriced | excluded: NFT (D3) | 0 | excluded: NFT (D3) | 1 | 0 | 0 | 0 | 0 | excluded: NFT (D3) |
+| asset 168 #25, Forge items | all | 0 | 1 | excluded: NFT (D3) | excluded: NFT (D3) | n/a: unpriced | excluded: NFT (D3) | 0 | excluded: NFT (D3) | 1 | 0 | 0 | 0 | 0 | excluded: NFT (D3) |
+| asset 168 #25, Forge items | excl_low | 0 | 1 | excluded: NFT (D3) | excluded: NFT (D3) | n/a: unpriced | excluded: NFT (D3) | 0 | excluded: NFT (D3) | 1 | 0 | 0 | 0 | 0 | excluded: NFT (D3) |
+| asset 169 #1000000000, Forge items | all | 0 | 176 | excluded: NFT (D3) | excluded: NFT (D3) | n/a: unpriced | excluded: NFT (D3) | 0 | excluded: NFT (D3) | 1 | 0 | 0 | 0 | 0 | excluded: NFT (D3) |
+| asset 169 #1000000000, Forge items | excl_low | 0 | 176 | excluded: NFT (D3) | excluded: NFT (D3) | n/a: unpriced | excluded: NFT (D3) | 0 | excluded: NFT (D3) | 1 | 0 | 0 | 0 | 0 | excluded: NFT (D3) |
+| asset 170 #1000000010, Forge items | all | 0 | 1 | excluded: NFT (D3) | excluded: NFT (D3) | n/a: unpriced | excluded: NFT (D3) | 0 | excluded: NFT (D3) | 1 | 0 | 0 | 0 | 0 | excluded: NFT (D3) |
+| asset 170 #1000000010, Forge items | excl_low | 0 | 1 | excluded: NFT (D3) | excluded: NFT (D3) | n/a: unpriced | excluded: NFT (D3) | 0 | excluded: NFT (D3) | 1 | 0 | 0 | 0 | 0 | excluded: NFT (D3) |
+| asset 201 #56, Installations | all | 0 | 1 | excluded: NFT (D3) | excluded: NFT (D3) | n/a: unpriced | excluded: NFT (D3) | 0 | excluded: NFT (D3) | 0 | 0 | 1 | 0 | 0 | excluded: NFT (D3) |
+| asset 201 #56, Installations | excl_low | 0 | 1 | excluded: NFT (D3) | excluded: NFT (D3) | n/a: unpriced | excluded: NFT (D3) | 0 | excluded: NFT (D3) | 0 | 0 | 1 | 0 | 0 | excluded: NFT (D3) |
+| asset 225 #3, Wearables | all | 0 | 1 | excluded: NFT (D3) | excluded: NFT (D3) | n/a: unpriced | excluded: NFT (D3) | 0 | excluded: NFT (D3) | 1 | 0 | 0 | 0 | 0 | excluded: NFT (D3) |
+| asset 225 #3, Wearables | excl_low | 0 | 1 | excluded: NFT (D3) | excluded: NFT (D3) | n/a: unpriced | excluded: NFT (D3) | 0 | excluded: NFT (D3) | 1 | 0 | 0 | 0 | 0 | excluded: NFT (D3) |
+| asset 226 #130, Wearables | all | 0 | 1 | excluded: NFT (D3) | excluded: NFT (D3) | n/a: unpriced | excluded: NFT (D3) | 0 | excluded: NFT (D3) | 1 | 0 | 0 | 0 | 0 | excluded: NFT (D3) |
+| asset 226 #130, Wearables | excl_low | 0 | 1 | excluded: NFT (D3) | excluded: NFT (D3) | n/a: unpriced | excluded: NFT (D3) | 0 | excluded: NFT (D3) | 1 | 0 | 0 | 0 | 0 | excluded: NFT (D3) |
+| asset 227 #294, Wearables | all | 0 | 1 | excluded: NFT (D3) | excluded: NFT (D3) | n/a: unpriced | excluded: NFT (D3) | 0 | excluded: NFT (D3) | 1 | 0 | 0 | 0 | 0 | excluded: NFT (D3) |
+| asset 227 #294, Wearables | excl_low | 0 | 1 | excluded: NFT (D3) | excluded: NFT (D3) | n/a: unpriced | excluded: NFT (D3) | 0 | excluded: NFT (D3) | 1 | 0 | 0 | 0 | 0 | excluded: NFT (D3) |
+| asset 327 #22, Wearables | all | 0 | 1 | excluded: NFT (D3) | excluded: NFT (D3) | n/a: unpriced | excluded: NFT (D3) | 0 | excluded: NFT (D3) | 1 | 0 | 0 | 0 | 0 | excluded: NFT (D3) |
+| asset 327 #22, Wearables | excl_low | 0 | 1 | excluded: NFT (D3) | excluded: NFT (D3) | n/a: unpriced | excluded: NFT (D3) | 0 | excluded: NFT (D3) | 1 | 0 | 0 | 0 | 0 | excluded: NFT (D3) |
+| asset 328 #23, Wearables | all | 0 | 3 | excluded: NFT (D3) | excluded: NFT (D3) | n/a: unpriced | excluded: NFT (D3) | 0 | excluded: NFT (D3) | 1 | 0 | 0 | 0 | 0 | excluded: NFT (D3) |
+| asset 328 #23, Wearables | excl_low | 0 | 3 | excluded: NFT (D3) | excluded: NFT (D3) | n/a: unpriced | excluded: NFT (D3) | 0 | excluded: NFT (D3) | 1 | 0 | 0 | 0 | 0 | excluded: NFT (D3) |
+| asset 329 #64, Wearables | all | 0 | 1 | excluded: NFT (D3) | excluded: NFT (D3) | n/a: unpriced | excluded: NFT (D3) | 0 | excluded: NFT (D3) | 1 | 0 | 0 | 0 | 0 | excluded: NFT (D3) |
+| asset 329 #64, Wearables | excl_low | 0 | 1 | excluded: NFT (D3) | excluded: NFT (D3) | n/a: unpriced | excluded: NFT (D3) | 0 | excluded: NFT (D3) | 1 | 0 | 0 | 0 | 0 | excluded: NFT (D3) |
+| asset 330 #69, Wearables | all | 0 | 1 | excluded: NFT (D3) | excluded: NFT (D3) | n/a: unpriced | excluded: NFT (D3) | 0 | excluded: NFT (D3) | 1 | 0 | 0 | 0 | 0 | excluded: NFT (D3) |
+| asset 330 #69, Wearables | excl_low | 0 | 1 | excluded: NFT (D3) | excluded: NFT (D3) | n/a: unpriced | excluded: NFT (D3) | 0 | excluded: NFT (D3) | 1 | 0 | 0 | 0 | 0 | excluded: NFT (D3) |
+| asset 331 #6713, Other NFTs | all | 0 | 1 | excluded: NFT (D3) | excluded: NFT (D3) | n/a: unpriced | excluded: NFT (D3) | 0 | excluded: NFT (D3) | 1 | 0 | 0 | 0 | 0 | excluded: NFT (D3) |
+| asset 331 #6713, Other NFTs | excl_low | 0 | 1 | excluded: NFT (D3) | excluded: NFT (D3) | n/a: unpriced | excluded: NFT (D3) | 0 | excluded: NFT (D3) | 1 | 0 | 0 | 0 | 0 | excluded: NFT (D3) |
+| asset 332 #6842, Other NFTs | all | 0 | 1 | excluded: NFT (D3) | excluded: NFT (D3) | n/a: unpriced | excluded: NFT (D3) | 0 | excluded: NFT (D3) | 1 | 0 | 0 | 0 | 0 | excluded: NFT (D3) |
+| asset 332 #6842, Other NFTs | excl_low | 0 | 1 | excluded: NFT (D3) | excluded: NFT (D3) | n/a: unpriced | excluded: NFT (D3) | 0 | excluded: NFT (D3) | 1 | 0 | 0 | 0 | 0 | excluded: NFT (D3) |
+| asset 333 #8813, Other NFTs | all | 0 | 1 | excluded: NFT (D3) | excluded: NFT (D3) | n/a: unpriced | excluded: NFT (D3) | 0 | excluded: NFT (D3) | 1 | 0 | 0 | 0 | 0 | excluded: NFT (D3) |
+| asset 333 #8813, Other NFTs | excl_low | 0 | 1 | excluded: NFT (D3) | excluded: NFT (D3) | n/a: unpriced | excluded: NFT (D3) | 0 | excluded: NFT (D3) | 1 | 0 | 0 | 0 | 0 | excluded: NFT (D3) |
+| asset 334 #16028, Other NFTs | all | 0 | 1 | excluded: NFT (D3) | excluded: NFT (D3) | n/a: unpriced | excluded: NFT (D3) | 0 | excluded: NFT (D3) | 1 | 0 | 0 | 0 | 0 | excluded: NFT (D3) |
+| asset 334 #16028, Other NFTs | excl_low | 0 | 1 | excluded: NFT (D3) | excluded: NFT (D3) | n/a: unpriced | excluded: NFT (D3) | 0 | excluded: NFT (D3) | 1 | 0 | 0 | 0 | 0 | excluded: NFT (D3) |
+| asset 335 #16544, Other NFTs | all | 0 | 1 | excluded: NFT (D3) | excluded: NFT (D3) | n/a: unpriced | excluded: NFT (D3) | 0 | excluded: NFT (D3) | 1 | 0 | 0 | 0 | 0 | excluded: NFT (D3) |
+| asset 335 #16544, Other NFTs | excl_low | 0 | 1 | excluded: NFT (D3) | excluded: NFT (D3) | n/a: unpriced | excluded: NFT (D3) | 0 | excluded: NFT (D3) | 1 | 0 | 0 | 0 | 0 | excluded: NFT (D3) |
+| asset 336 #16563, Other NFTs | all | 0 | 1 | excluded: NFT (D3) | excluded: NFT (D3) | n/a: unpriced | excluded: NFT (D3) | 0 | excluded: NFT (D3) | 1 | 0 | 0 | 0 | 0 | excluded: NFT (D3) |
+| asset 336 #16563, Other NFTs | excl_low | 0 | 1 | excluded: NFT (D3) | excluded: NFT (D3) | n/a: unpriced | excluded: NFT (D3) | 0 | excluded: NFT (D3) | 1 | 0 | 0 | 0 | 0 | excluded: NFT (D3) |
+| asset 337 #17519, Other NFTs | all | 0 | 1 | excluded: NFT (D3) | excluded: NFT (D3) | n/a: unpriced | excluded: NFT (D3) | 0 | excluded: NFT (D3) | 1 | 0 | 0 | 0 | 0 | excluded: NFT (D3) |
+| asset 337 #17519, Other NFTs | excl_low | 0 | 1 | excluded: NFT (D3) | excluded: NFT (D3) | n/a: unpriced | excluded: NFT (D3) | 0 | excluded: NFT (D3) | 1 | 0 | 0 | 0 | 0 | excluded: NFT (D3) |
+| asset 351 #3033, Gotchis and portals | all | 0 | 1 | excluded: NFT (D3) | excluded: NFT (D3) | n/a: unpriced | excluded: NFT (D3) | 0 | excluded: NFT (D3) | 1 | 0 | 0 | 0 | 0 | excluded: NFT (D3) |
+| asset 351 #3033, Gotchis and portals | excl_low | 0 | 1 | excluded: NFT (D3) | excluded: NFT (D3) | n/a: unpriced | excluded: NFT (D3) | 0 | excluded: NFT (D3) | 1 | 0 | 0 | 0 | 0 | excluded: NFT (D3) |
+| asset 352 #5041, Gotchis and portals | all | 0 | 1 | excluded: NFT (D3) | excluded: NFT (D3) | n/a: unpriced | excluded: NFT (D3) | 0 | excluded: NFT (D3) | 1 | 0 | 0 | 0 | 0 | excluded: NFT (D3) |
+| asset 352 #5041, Gotchis and portals | excl_low | 0 | 1 | excluded: NFT (D3) | excluded: NFT (D3) | n/a: unpriced | excluded: NFT (D3) | 0 | excluded: NFT (D3) | 1 | 0 | 0 | 0 | 0 | excluded: NFT (D3) |
+| asset 353 #5402, Gotchis and portals | all | 0 | 1 | excluded: NFT (D3) | excluded: NFT (D3) | n/a: unpriced | excluded: NFT (D3) | 0 | excluded: NFT (D3) | 1 | 0 | 0 | 0 | 0 | excluded: NFT (D3) |
+| asset 353 #5402, Gotchis and portals | excl_low | 0 | 1 | excluded: NFT (D3) | excluded: NFT (D3) | n/a: unpriced | excluded: NFT (D3) | 0 | excluded: NFT (D3) | 1 | 0 | 0 | 0 | 0 | excluded: NFT (D3) |
+| asset 354 #6701, Gotchis and portals | all | 0 | 1 | excluded: NFT (D3) | excluded: NFT (D3) | n/a: unpriced | excluded: NFT (D3) | 0 | excluded: NFT (D3) | 1 | 0 | 0 | 0 | 0 | excluded: NFT (D3) |
+| asset 354 #6701, Gotchis and portals | excl_low | 0 | 1 | excluded: NFT (D3) | excluded: NFT (D3) | n/a: unpriced | excluded: NFT (D3) | 0 | excluded: NFT (D3) | 1 | 0 | 0 | 0 | 0 | excluded: NFT (D3) |
+| asset 355 #7298, Gotchis and portals | all | 0 | 1 | excluded: NFT (D3) | excluded: NFT (D3) | n/a: unpriced | excluded: NFT (D3) | 0 | excluded: NFT (D3) | 1 | 0 | 0 | 0 | 0 | excluded: NFT (D3) |
+| asset 355 #7298, Gotchis and portals | excl_low | 0 | 1 | excluded: NFT (D3) | excluded: NFT (D3) | n/a: unpriced | excluded: NFT (D3) | 0 | excluded: NFT (D3) | 1 | 0 | 0 | 0 | 0 | excluded: NFT (D3) |
+| asset 356 #8461, Gotchis and portals | all | 0 | 1 | excluded: NFT (D3) | excluded: NFT (D3) | n/a: unpriced | excluded: NFT (D3) | 0 | excluded: NFT (D3) | 1 | 0 | 0 | 0 | 0 | excluded: NFT (D3) |
+| asset 356 #8461, Gotchis and portals | excl_low | 0 | 1 | excluded: NFT (D3) | excluded: NFT (D3) | n/a: unpriced | excluded: NFT (D3) | 0 | excluded: NFT (D3) | 1 | 0 | 0 | 0 | 0 | excluded: NFT (D3) |
+| asset 357 #8532, Gotchis and portals | all | 0 | 1 | excluded: NFT (D3) | excluded: NFT (D3) | n/a: unpriced | excluded: NFT (D3) | 0 | excluded: NFT (D3) | 1 | 0 | 0 | 0 | 0 | excluded: NFT (D3) |
+| asset 357 #8532, Gotchis and portals | excl_low | 0 | 1 | excluded: NFT (D3) | excluded: NFT (D3) | n/a: unpriced | excluded: NFT (D3) | 0 | excluded: NFT (D3) | 1 | 0 | 0 | 0 | 0 | excluded: NFT (D3) |
+| asset 358 #9934, Gotchis and portals | all | 0 | 1 | excluded: NFT (D3) | excluded: NFT (D3) | n/a: unpriced | excluded: NFT (D3) | 0 | excluded: NFT (D3) | 1 | 0 | 0 | 0 | 0 | excluded: NFT (D3) |
+| asset 358 #9934, Gotchis and portals | excl_low | 0 | 1 | excluded: NFT (D3) | excluded: NFT (D3) | n/a: unpriced | excluded: NFT (D3) | 0 | excluded: NFT (D3) | 1 | 0 | 0 | 0 | 0 | excluded: NFT (D3) |
+| asset 359 #10478, Gotchis and portals | all | 0 | 1 | excluded: NFT (D3) | excluded: NFT (D3) | n/a: unpriced | excluded: NFT (D3) | 0 | excluded: NFT (D3) | 1 | 0 | 0 | 0 | 0 | excluded: NFT (D3) |
+| asset 359 #10478, Gotchis and portals | excl_low | 0 | 1 | excluded: NFT (D3) | excluded: NFT (D3) | n/a: unpriced | excluded: NFT (D3) | 0 | excluded: NFT (D3) | 1 | 0 | 0 | 0 | 0 | excluded: NFT (D3) |
+| asset 360 #10503, Gotchis and portals | all | 0 | 1 | excluded: NFT (D3) | excluded: NFT (D3) | n/a: unpriced | excluded: NFT (D3) | 0 | excluded: NFT (D3) | 1 | 0 | 0 | 0 | 0 | excluded: NFT (D3) |
+| asset 360 #10503, Gotchis and portals | excl_low | 0 | 1 | excluded: NFT (D3) | excluded: NFT (D3) | n/a: unpriced | excluded: NFT (D3) | 0 | excluded: NFT (D3) | 1 | 0 | 0 | 0 | 0 | excluded: NFT (D3) |
+| asset 361 #12302, Gotchis and portals | all | 0 | 1 | excluded: NFT (D3) | excluded: NFT (D3) | n/a: unpriced | excluded: NFT (D3) | 0 | excluded: NFT (D3) | 1 | 0 | 0 | 0 | 0 | excluded: NFT (D3) |
+| asset 361 #12302, Gotchis and portals | excl_low | 0 | 1 | excluded: NFT (D3) | excluded: NFT (D3) | n/a: unpriced | excluded: NFT (D3) | 0 | excluded: NFT (D3) | 1 | 0 | 0 | 0 | 0 | excluded: NFT (D3) |
+| asset 362 #12444, Gotchis and portals | all | 0 | 1 | excluded: NFT (D3) | excluded: NFT (D3) | n/a: unpriced | excluded: NFT (D3) | 0 | excluded: NFT (D3) | 1 | 0 | 0 | 0 | 0 | excluded: NFT (D3) |
+| asset 362 #12444, Gotchis and portals | excl_low | 0 | 1 | excluded: NFT (D3) | excluded: NFT (D3) | n/a: unpriced | excluded: NFT (D3) | 0 | excluded: NFT (D3) | 1 | 0 | 0 | 0 | 0 | excluded: NFT (D3) |
+| asset 363 #14314, Gotchis and portals | all | 0 | 1 | excluded: NFT (D3) | excluded: NFT (D3) | n/a: unpriced | excluded: NFT (D3) | 0 | excluded: NFT (D3) | 1 | 0 | 0 | 0 | 0 | excluded: NFT (D3) |
+| asset 363 #14314, Gotchis and portals | excl_low | 0 | 1 | excluded: NFT (D3) | excluded: NFT (D3) | n/a: unpriced | excluded: NFT (D3) | 0 | excluded: NFT (D3) | 1 | 0 | 0 | 0 | 0 | excluded: NFT (D3) |
+| asset 364 #14338, Gotchis and portals | all | 0 | 1 | excluded: NFT (D3) | excluded: NFT (D3) | n/a: unpriced | excluded: NFT (D3) | 0 | excluded: NFT (D3) | 1 | 0 | 0 | 0 | 0 | excluded: NFT (D3) |
+| asset 364 #14338, Gotchis and portals | excl_low | 0 | 1 | excluded: NFT (D3) | excluded: NFT (D3) | n/a: unpriced | excluded: NFT (D3) | 0 | excluded: NFT (D3) | 1 | 0 | 0 | 0 | 0 | excluded: NFT (D3) |
+| asset 365 #15017, Gotchis and portals | all | 0 | 1 | excluded: NFT (D3) | excluded: NFT (D3) | n/a: unpriced | excluded: NFT (D3) | 0 | excluded: NFT (D3) | 1 | 0 | 0 | 0 | 0 | excluded: NFT (D3) |
+| asset 365 #15017, Gotchis and portals | excl_low | 0 | 1 | excluded: NFT (D3) | excluded: NFT (D3) | n/a: unpriced | excluded: NFT (D3) | 0 | excluded: NFT (D3) | 1 | 0 | 0 | 0 | 0 | excluded: NFT (D3) |
+| asset 366 #15486, Gotchis and portals | all | 0 | 1 | excluded: NFT (D3) | excluded: NFT (D3) | n/a: unpriced | excluded: NFT (D3) | 0 | excluded: NFT (D3) | 1 | 0 | 0 | 0 | 0 | excluded: NFT (D3) |
+| asset 366 #15486, Gotchis and portals | excl_low | 0 | 1 | excluded: NFT (D3) | excluded: NFT (D3) | n/a: unpriced | excluded: NFT (D3) | 0 | excluded: NFT (D3) | 1 | 0 | 0 | 0 | 0 | excluded: NFT (D3) |
+| asset 367 #16263, Gotchis and portals | all | 0 | 1 | excluded: NFT (D3) | excluded: NFT (D3) | n/a: unpriced | excluded: NFT (D3) | 0 | excluded: NFT (D3) | 1 | 0 | 0 | 0 | 0 | excluded: NFT (D3) |
+| asset 367 #16263, Gotchis and portals | excl_low | 0 | 1 | excluded: NFT (D3) | excluded: NFT (D3) | n/a: unpriced | excluded: NFT (D3) | 0 | excluded: NFT (D3) | 1 | 0 | 0 | 0 | 0 | excluded: NFT (D3) |
+| asset 368 #16371, Gotchis and portals | all | 0 | 1 | excluded: NFT (D3) | excluded: NFT (D3) | n/a: unpriced | excluded: NFT (D3) | 0 | excluded: NFT (D3) | 1 | 0 | 0 | 0 | 0 | excluded: NFT (D3) |
+| asset 368 #16371, Gotchis and portals | excl_low | 0 | 1 | excluded: NFT (D3) | excluded: NFT (D3) | n/a: unpriced | excluded: NFT (D3) | 0 | excluded: NFT (D3) | 1 | 0 | 0 | 0 | 0 | excluded: NFT (D3) |
+| asset 369 #19425, Gotchis and portals | all | 0 | 1 | excluded: NFT (D3) | excluded: NFT (D3) | n/a: unpriced | excluded: NFT (D3) | 0 | excluded: NFT (D3) | 1 | 0 | 0 | 0 | 0 | excluded: NFT (D3) |
+| asset 369 #19425, Gotchis and portals | excl_low | 0 | 1 | excluded: NFT (D3) | excluded: NFT (D3) | n/a: unpriced | excluded: NFT (D3) | 0 | excluded: NFT (D3) | 1 | 0 | 0 | 0 | 0 | excluded: NFT (D3) |
+| asset 370 #22899, Gotchis and portals | all | 0 | 1 | excluded: NFT (D3) | excluded: NFT (D3) | n/a: unpriced | excluded: NFT (D3) | 0 | excluded: NFT (D3) | 1 | 0 | 0 | 0 | 0 | excluded: NFT (D3) |
+| asset 370 #22899, Gotchis and portals | excl_low | 0 | 1 | excluded: NFT (D3) | excluded: NFT (D3) | n/a: unpriced | excluded: NFT (D3) | 0 | excluded: NFT (D3) | 1 | 0 | 0 | 0 | 0 | excluded: NFT (D3) |
+| asset 371 #23336, Gotchis and portals | all | 0 | 1 | excluded: NFT (D3) | excluded: NFT (D3) | n/a: unpriced | excluded: NFT (D3) | 0 | excluded: NFT (D3) | 1 | 0 | 0 | 0 | 0 | excluded: NFT (D3) |
+| asset 371 #23336, Gotchis and portals | excl_low | 0 | 1 | excluded: NFT (D3) | excluded: NFT (D3) | n/a: unpriced | excluded: NFT (D3) | 0 | excluded: NFT (D3) | 1 | 0 | 0 | 0 | 0 | excluded: NFT (D3) |
+| asset 372 #23965, Gotchis and portals | all | 0 | 1 | excluded: NFT (D3) | excluded: NFT (D3) | n/a: unpriced | excluded: NFT (D3) | 0 | excluded: NFT (D3) | 1 | 0 | 0 | 0 | 0 | excluded: NFT (D3) |
+| asset 372 #23965, Gotchis and portals | excl_low | 0 | 1 | excluded: NFT (D3) | excluded: NFT (D3) | n/a: unpriced | excluded: NFT (D3) | 0 | excluded: NFT (D3) | 1 | 0 | 0 | 0 | 0 | excluded: NFT (D3) |
 | **Other (ETH for gas)** |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |
 | ETH (asset 2) | all | 0.001524736161005704 | 0.001524752161005704 | 3.84237789137699836985542438755160955621325089634 | 2493.9571678934744211752079372229707158142086595515 | p3_mark:dex_slot0@52911467 | 3.8026266778865541775800480366764647563198983257805 | -36.096929078163223235507414443314235698106391661129 | -0.0397512134904441922753763508751447998933525705595 | 1 | 295 | 0 | 0 | 39 |  |
 | ETH (asset 2) | excl_low | 0.001524736161005704 | 0.001524752161005704 | 3.84237789137699836985542438755160955621325089634 | 2493.9571678934744211752079372229707158142086595515 | p3_mark:dex_slot0@52911467 | 3.8026266778865541775800480366764647563198983257805 | -36.096929078163223235507414443314235698106391661129 | -0.0397512134904441922753763508751447998933525705595 | 1 | 295 | 0 | 0 | 39 |  |
