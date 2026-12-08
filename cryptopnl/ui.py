@@ -119,12 +119,10 @@ def _dsn_contains_password(dsn):
     return re.search(r"(?:^|\s)(?:password|passfile)\s*=", text, re.IGNORECASE) is not None
 
 
-def pages(path, query):
-    """Stage 1 placeholder page; stage 2 replaces this renderer with report views."""
-    body = ('<!doctype html><html><head><meta charset="utf-8"><title>cryptoPnL</title></head>'
-            '<body><main><h1>user_default: P5.2 UI (stage 1)</h1>'
-            '<footer>Not financial or tax advice.</footer></main></body></html>')
-    return 200, "text/html; charset=utf-8", body.encode("utf-8")
+def pages(source, path, query):
+    """Adapt the cached source report and metadata to the pure report page renderer."""
+    from . import ui_pages
+    return ui_pages.render(source.report(), path, query, source.describe())
 
 
 def _host_part(value):
@@ -235,7 +233,7 @@ def make_server(host, port, source):
     if server.server_address[0] != host:
         server.server_close()
         raise BindRefused("bound address differs from validated host")
-    server.pages = pages
+    server.pages = lambda path, query: pages(source, path, query)
     server.source = source
     return server
 
@@ -260,8 +258,8 @@ def main(argv=None):
     try:
         source = FileSource(args.report_json) if args.report_json else DbSource(args.chain, args.as_of)
         server = make_server(host, port, source)
-    except Exception:
-        print("Unable to load report source or bind server.", file=sys.stderr)
+    except Exception as exc:
+        print("Unable to load report source or bind server ({}).".format(type(exc).__name__), file=sys.stderr)
         return 1
 
     def stop_signal(signum, frame):
