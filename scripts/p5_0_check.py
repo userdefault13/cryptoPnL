@@ -23,14 +23,8 @@ gate("idempotent: report_md5 run 1 == run 2", m1 == m2, f"{m1} / {m2}")
 gate("report.json equal except generated_at", {k: v for k, v in j1.items() if k != "generated_at"} == {k: v for k, v in j2.items() if k != "generated_at"})
 if exp_report: gate("EXP_REPORT_MD5", m1 == exp_report, f"{m1} (expected {exp_report})")
 else: print(f"INFO EXP_REPORT_MD5 not set: record {m1}")
-F = (("realized", "realized_usdc"), ("unrealized", "unrealized_usdc"), ("market_value", "market_value_usdc"), ("cost_basis", "open_basis_usdc"))
-for v in R.VARIANTS:
+for v, diffs in K.per_asset_sum_diffs(j1).items():
     t = j1["totals"][v]
-    # P5.1 (architect pre-review of PR #13): NFT asset rows carry null (status 'excluded: NFT (D3)'); null adds nothing to a sum
-    # ruling on PR #13 at 2ada881, item 3: an unmarked fungible row shows its known ledger basis, which the totals leave out
-    diffs = {tf: abs(sum((Decimal(a[af]) for a in j1["assets"][v] if a[af] is not None
-                          and not (af == "cost_basis" and a["group"] != "nfts" and (a.get("status") or "").startswith("unpriced:"))), Decimal(0))
-                     - Decimal(t[tf])) for af, tf in F}
     gate(f"per-asset sums == totals [{v}] (tol {R.SUM_TOL})", all(x <= R.SUM_TOL for x in diffs.values()), {k: format(x, "E") for k, x in diffs.items()})
 for k, x in K.split_residuals(j1).items():   # ruling at fb92412: signed split residuals, printed
     gate(f"split residual {k} (tol {R.SUM_TOL})", abs(x) <= R.SUM_TOL, format(x, "E"))

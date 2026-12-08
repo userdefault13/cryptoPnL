@@ -115,3 +115,18 @@ def split_residuals(d, assets=None):
             listed = {str(x["asset_id"]) for x in ex[reason]["assets"]}
             out[f"[{v}] {src} {reason} asset list == {reason} rows (0 = same set)"] = Decimal(0) if listed == ids and ex[reason]["count"] == len(rs) else Decimal(1)
     return out
+
+PER_ASSET_FIELDS = (("realized", "realized_usdc"), ("unrealized", "unrealized_usdc"), ("market_value", "market_value_usdc"),
+                    ("cost_basis", "open_basis_usdc"))
+
+def per_asset_sum_diffs(d):
+    """p5_0_check 'per-asset sums == totals [v]': {variant: {total: |sum of counted asset rows - totals[v][total]|}}.
+    NFT rows carry null and add nothing. For cost_basis, every excluded fungible row (unmarked and low_confidence, ruling on PR #13 at
+    2cd2daf item 3) shows its known ledger basis, which open_basis_usdc leaves out, so counted rows only are summed."""
+    out = {}
+    for v in report.VARIANTS:
+        t = d["totals"][v]
+        out[v] = {tf: abs(sum((Decimal(a[af]) for a in d["assets"][v] if a[af] is not None
+                               and not (af == "cost_basis" and a["group"] != "nfts" and report.excluded_reason(a.get("status")) is not None)),
+                              Decimal(0)) - Decimal(t[tf])) for af, tf in PER_ASSET_FIELDS}
+    return out
