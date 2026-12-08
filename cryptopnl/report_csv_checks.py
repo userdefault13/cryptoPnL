@@ -56,5 +56,21 @@ def sum_diffs(d, rows, assets):
     out["rows.cost_usdc(exits) vs moved_out.exit_basis_usdc"] = abs(_sum(r["cost_usdc"] for r in disp if r["kind"] == "exit") - Decimal(d["moved_out_not_sold"]["exit_basis_usdc"]))
     for v in report.VARIANTS:
         for f, t in (("realized", "realized_usdc"), ("unrealized", "unrealized_usdc"), ("market_value", "market_value_usdc"), ("cost_basis", "open_basis_usdc")):
+            if f == "cost_basis":
+                # architect ruling on PR #13 at 2ada881, item 3: an unmarked fungible row shows its known ledger basis, which the
+                # totals leave out (unmarked lots are counted, never summed). Compared apart, below.
+                counted = [r for r in assets if not unmarked_fungible(r, v)]
+                out[f"assets.{v}_cost_basis (counted rows) vs totals.{v}.open_basis_usdc"] = abs(_sum(r[f"{v}_cost_basis"] for r in counted) - Decimal(d["totals"][v][t]))
+                continue
             out[f"assets.{v}_{f} vs totals.{v}.{t}"] = abs(_sum(r[f"{v}_{f}"] for r in assets) - Decimal(d["totals"][v][t]))
+    lots = d.get("lots", [])
+    for v in report.VARIANTS:
+        shown = _sum(r[f"{v}_cost_basis"] for r in assets if unmarked_fungible(r, v))
+        ids = {r["asset_id"] for r in assets if unmarked_fungible(r, v)}
+        ledger = _sum(l["basis_remaining_usdc"] for l in lots if str(l["asset_id"]) in ids and l["status"] != "pending"
+                      and l["basis_remaining_usdc"] is not None and Decimal(l["qty_remaining"]) > 0)
+        out[f"assets.{v}_cost_basis (unmarked fungibles) vs lots[] remaining basis"] = abs(shown - ledger)
     return out
+
+def unmarked_fungible(r, v):
+    return r["group"] != "nfts" and r.get(f"{v}_value_status", "").startswith("unpriced:")
