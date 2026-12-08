@@ -1,0 +1,1 @@
+# NET_REQLOG: p41_base P4 rebuild (scratch copy + canonical), 2026-12-07. No request lines means 0 RPC and 0 HyperSync.

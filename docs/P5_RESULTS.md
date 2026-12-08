@@ -181,3 +181,19 @@ Scratch runs on omarchywin :5442 (copies of cryptopnl_p41_base, code 2827c09, ~3
   EXP_REPORT_MD5 `ea6ce938b256a4667b0a1ede46c77948` (`docs/evidence/p5_0_scratch_p5_0_test.log`, `p5_0_scratch_rerun_checks_8453.txt`,
   `p5_0_scratch_rerun_report_8453.json`, `p5_0_scratch_rerun_reqlog.txt`). On this copy engine_state: stored = replay = `a029e309…`.
 - Both scratch DBs dropped by exact name; no `*5_0*` database remains. cryptopnl_p41_base pnl_snapshot 190 rows (read-only count).
+
+## p41_base P4 rebuild (approved by user_default 3:38 PM PT 2026-12-07), 3:41-3:45 PM PT
+Evidence: `docs/evidence/p41_base_p4_rebuild_8453.txt`, reqlog `docs/evidence/p41_base_p4_rebuild_reqlog_8453.txt` (header only).
+Helpers: `scripts/p41_rebuild/tablehashes.sh` (per-table rows + md5 + sequences, read-only), `scripts/p41_rebuild/idem2.py` (read-only
+upsert prediction using upsert_snapshot's own IS DISTINCT FROM predicate, evaluated by PG via a VALUES CTE).
+1. Dump: `~/backups/cryptopnl_p41_base_20261207_154158.dump` on omarchywin, 5,077,581 bytes, pg_restore -l readable (163 TOC lines, 26
+   TABLE DATA), kept. Before: stored fifo_run `7a6a6b3e…`, fifo_lot `be396f7a…`, lot_disposal `da188e20…`, v2 `eaead37d…` / 1647 rows,
+   v2_valued `9fb7f563…`, pnl_snapshot 190 rows `0fef8352…`.
+2. Scratch copy `cryptopnl_p4_5_0_rb` (== p41_base, all tables): rebuild gave engine `a029e309…`, fifo_lot `be396f7a…`, lot_disposal
+   `d680e028…`, as expected.
+3. Canonical `cryptopnl_p41_base` rebuilt with `p4 rebuild` (write_state). Only fifo_run (new row 3), lot_disposal and the fifo_run
+   sequence changed; the other 24 tables and all other sequences are identical before/after.
+4. Canonical == scratch copy after rebuild, except fifo_run row 3 timestamps (started/finished differ by 16 s); all fifo_run contents
+   (lots_md5, policy, state, last_key) match. Ledger v2/v2_valued unchanged; pnl_snapshot still 190 rows `0fef8352…`.
+5. No snapshot upsert. `report --no-snapshot-upsert`: report_md5 `ea6ce938…` = EXP_REPORT_MD5, engine_state stored = replay =
+   `a029e309…`, no warning. Read-only upsert prediction: inserted 0, updated 0, deleted 0. Scratch copy dropped by exact name.
