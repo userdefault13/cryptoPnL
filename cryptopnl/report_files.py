@@ -179,16 +179,26 @@ def build_markdown(d):
     lines += [report.DISCLAIMER]
     return "\n".join(lines) + "\n"
 
-def _csv_text(columns, rows):
+def unmarked_footer_lines(d):
+    """Comment lines (before the disclaimer footer) with the unmarked open basis totals (ruling on PR #13 at fb92412)."""
+    out = []
+    for v in report.VARIANTS:
+        t = d["totals"][v]
+        if "unmarked_open_basis_usdc" not in t: continue
+        names = "; ".join(f"{x['asset_id']} {x['symbol']} {x['cost_basis_usdc'] if x['cost_basis_usdc'] is not None else x['status']}" for x in t["unmarked_assets"]) or "none"
+        out.append(f"# [{v}] unmarked_open_basis_usdc {t['unmarked_open_basis_usdc']} unmarked_count {t['unmarked_count']} unmarked_assets: {names}")
+    return out
+
+def _csv_text(columns, rows, footer=()):
     buf = io.StringIO(); w = csv.writer(buf, lineterminator="\n", quoting=csv.QUOTE_MINIMAL)
     w.writerow(columns)
     for r in rows: w.writerow([_s(r.get(c)) for c in columns])
-    return buf.getvalue() + "# " + report.DISCLAIMER + "\n"
+    return buf.getvalue() + "".join(x + "\n" for x in footer) + "# " + report.DISCLAIMER + "\n"
 
 def render(d):
     """Pure: report dict -> {"assets.csv": text, "rows.csv": text, "report.md": text}."""
     return {"rows.csv": _csv_text(ROW_COLUMNS, rows_from_report(d)),
-            "assets.csv": _csv_text(ASSET_COLUMNS, assets_from_report(d)),
+            "assets.csv": _csv_text(ASSET_COLUMNS, assets_from_report(d), unmarked_footer_lines(d)),
             "report.md": build_markdown(d)}
 
 def write_files(out_dir, d):

@@ -315,6 +315,11 @@ def human_lines(d):
     for k in sorted(set(bk) - {"Gas with no trade", "Spends"}): out.append(f"Other expense ({k}): {bk[k]} USDC")
     out.append(f"All expenses: {L['expenses_usdc']} USDC")
     for v in VARIANTS: out.append(f"[{v}] Net incl. income and expenses: {L['net_incl_income_and_expenses_usdc'][v]} USDC")
+    for v in VARIANTS:
+        t = d["totals"][v]
+        if "unmarked_open_basis_usdc" in t:
+            names = ", ".join(f"{x['symbol']} (asset {x['asset_id']})" for x in t["unmarked_assets"]) or "none"
+            out.append(f"[{v}] Unmarked open basis (not in open basis): {t['unmarked_open_basis_usdc']} USDC, {t['unmarked_count']} assets: {names}")
     out.append(d["nfts"]["line"])
     out.append("  " + ", ".join(f"{x['label']}: {x['held']}" for k in NFT_CATEGORIES for x in [d["nfts"]["by_category"][k]]))   # fixed category order: report.json is stored with sorted keys (pure render)
     m = d["moved_out_not_sold"]
@@ -462,3 +467,18 @@ def unmarked_fungible_nulls(d, st):
             row["unrealized"] = None
             row["cost_basis"] = _s(known[aid]) if aid in known else None
             row["status"] = "unpriced: " + ((m or {}).get("reason") or "no valid mark")
+    unmarked_totals(d)
+
+def unmarked_totals(d):
+    """Architect ruling on PR #13 at fb92412 (2026-12-07): report.json totals[v] gets unmarked_open_basis_usdc (the known ledger basis
+    shown on the unmarked fungible asset rows, which open_basis_usdc leaves out), unmarked_count and unmarked_assets
+    [{asset_id, symbol, cost_basis_usdc, status}], sorted by asset id. report.json only; pnl_snapshot is not touched."""
+    for v in VARIANTS:
+        rows = [r for r in d["assets"][v] if r["group"] != "nfts" and (r.get("status") or "").startswith("unpriced:")]
+        lst = [{"asset_id": r["asset_id"], "symbol": asset_symbol(d["chain_id"], r.get("symbol"), r.get("standard"), r.get("contract"),
+                                                                   r.get("token_id"), r["asset_id"]),
+                "cost_basis_usdc": r["cost_basis"], "status": r["status"]} for r in sorted(rows, key=lambda r: int(r["asset_id"]))]
+        t = d["totals"][v]
+        t["unmarked_open_basis_usdc"] = _s(sum((Decimal(x["cost_basis_usdc"]) for x in lst if x["cost_basis_usdc"] is not None), Decimal(0)))
+        t["unmarked_count"] = len(lst)
+        t["unmarked_assets"] = lst
