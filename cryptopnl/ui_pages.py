@@ -299,93 +299,194 @@ def _overview(d, info):
     return _layout(d, info, "Overview", "".join(out))
 
 
-def _assets(d, info, query):
-    """Render sortable asset tables, preserving the report's server-side row order."""
-    params = parse_qs(query, keep_blank_values=True)
-    variant = params.get("variant", ["all"])[0]
-    group = params.get("group", ["all"])[0]
-    if variant not in ("all", "excl_low", "both") or group not in ("tokens", "nfts", "other", "all"):
-        return _error(d, info, "Bad query value", 400)
-    variants = report.VARIANTS if variant == "both" else (variant,)
-    assets = [a for a in report_files.assets_from_report(d) if group == "all" or a["group"] == group]
-    by_asset_lots, by_asset_disp = {}, {}
-    for x in d.get("lots", []): by_asset_lots.setdefault(str(x.get("asset_id")), []).append(x)
-    for x in d.get("disposals", []): by_asset_disp.setdefault(str(x.get("asset_id")), []).append(x)
-    variant_links = []
-    for v, label in (("all", "All marks"), ("excl_low", "Excluding low-confidence (excl_low)"), ("both", "Both variants")):
-        qs = "variant={}&group={}".format(v, quote(group))
-        variant_links.append('<a class="nav-link{}" href="/assets?{}">{}</a>'.format(" current" if v == variant else "", _e(qs), _e(label)))
+_ASSET_HEADERS = ("Asset", "Qty held", "Cost basis", "Mark price", "Market value", "Unrealized", "Realized", "Status")
+_ASSET_GROUP_LABELS = {"tokens": "Tokens", "nfts": "NFTs", "other": "Other"}
+_VARIANT_CAPTIONS = {"all": "All marks", "excl_low": "Excluding low-confidence marks (excl_low)"}
+
+
+def _asset_index(d):
+    """Index lots and disposals once so every asset detail can find its sources."""
+    lots, disposals = {}, {}
+    for row in d.get("lots", []):
+        lots.setdefault(str(row.get("asset_id")), []).append(row)
+    for row in d.get("disposals", []):
+        disposals.setdefault(str(row.get("asset_id")), []).append(row)
+    return lots, disposals
+
+
+def _asset_headers():
+    """Render the sortable header shared by an asset table and its excluded table."""
+    cells = []
+    for index, label in enumerate(_ASSET_HEADERS):
+        classes = ("num " if index in (1, 2, 3, 4, 5, 6) else "")
+        classes += "hide-narrow" if index in (3, 6) else ""
+        cells.append('<th scope="col" class="{}" aria-sort="none"><button type="button">{}</button></th>'.format(
+            classes, _e(label)))
+    return "".join(cells)
+
+
+def _asset_detail_row(d, asset, variant, lots_by_asset, disposals_by_asset):
+    """Render one asset's mark provenance and linked lot and disposal source rows."""
+    aid = str(asset["asset_id"])
+    mark = d.get("asset_marks", {}).get(aid, {})
+    stamp = asset.get("block_time_utc") or d.get("as_of_block_time_utc")
+    detail = ['<tr class="detail"><td colspan="8"><details><summary>Sources</summary>'
+              '<dl><dt>mark_source</dt><dd>{}</dd><dt>mark price id / confidence</dt><dd>{} / {}</dd>'
+              '<dt>As of</dt><dd>block {} · {} UTC / {} PT</dd><dt>Contract / address</dt><dd>{}</dd></dl>'.format(
+                  _text(asset.get("mark_price_source")), _text(mark.get("price_id")),
+                  _text(mark.get("confidence_label")), _e(asset.get("block") or d.get("as_of_block", "—")),
+                  _e(stamp or "unavailable"), _e(_pt(stamp)),
+                  link_addr(asset.get("contract")) if asset.get("contract") and str(asset.get("contract")).startswith("0x")
+                  else _text(asset.get("contract")))]
+    detail.append('<p>{}: cost {} · mark {} · market {} · unrealized {} · realized {}</p>'.format(
+        _e(variant), _formatted(asset.get(variant + "_cost_basis")),
+        _formatted(asset.get(variant + "_mark_price"), fmt_price),
+        _formatted(asset.get(variant + "_market_value")),
+        _formatted(asset.get(variant + "_unrealized"), fmt_usdc_signed),
+        _formatted(asset.get(variant + "_realized"), fmt_usdc_signed)))
+    asset_lots = lots_by_asset.get(aid, [])
+    asset_disposals = disposals_by_asset.get(aid, [])
+    detail.append('<h4>Lots ({})</h4><div class="table-wrap"><table><thead><tr>'
+                  '<th>lot_id</th><th>kind</th><th>block</th><th>tx</th><th>qty opened / remaining</th>'
+                  '<th>basis</th><th>price_source</th></tr></thead><tbody>'.format(len(asset_lots)))
+    for row in asset_lots:
+        detail.append('<tr><td>{}</td><td>{}</td><td>{}</td><td>{}</td><td>{} / {}</td><td>{}</td><td>{}</td></tr>'.format(
+            _text(row.get("lot_id")), _text(row.get("kind")), _text(row.get("block")),
+            _tx(row.get("tx_hash"), row.get("basescan")), _formatted(row.get("qty_opened"), fmt_qty),
+            _formatted(row.get("qty_remaining"), fmt_qty), _formatted(row.get("basis_usdc")),
+            _text(row.get("price_source"))))
+    detail.append('</tbody></table></div><h4>Disposals ({})</h4><div class="table-wrap"><table><thead><tr>'
+                  '<th>tx</th><th>qty</th><th>proceeds</th><th>cost</th><th>realized</th></tr></thead><tbody>'.format(
+                      len(asset_disposals)))
+    for row in asset_disposals:
+        detail.append('<tr><td>{}</td><td>{}</td><td>{}</td><td>{}</td><td>{}</td></tr>'.format(
+            _tx(row.get("tx_hash"), row.get("basescan")), _formatted(row.get("qty"), fmt_qty),
+            _formatted(row.get("proceeds_usdc")), _formatted(row.get("cost_usdc")),
+            pnl(row.get("realized_usdc"))))
+    detail.append('</tbody></table></div><p><a href="/lots?asset={}">all lots and disposals for this asset</a> · '
+                  '<a href="/report.json">exact values</a></p></details></td></tr>'.format(_e(quote(aid))))
+    return "".join(detail)
+
+
+def _asset_row(d, asset, variant, lots_by_asset, disposals_by_asset, anchor_suffix=""):
+    """Render one asset's eight sortable cells and its source detail row."""
+    aid = str(asset["asset_id"])
+    status = asset.get(variant + "_value_status") or asset.get("status") or "ok"
+    reason = report.excluded_reason(status) or (status if status in ("unmarked", "low_confidence", "unpriced") else None)
+    excluded = asset.get("group") != "nfts" and reason in ("unmarked", "low_confidence", "unpriced")
+    cost = asset.get(variant + "_cost_basis")
+    status_label = ('<span class="pill">{}</span> <span class="status">{}</span>'.format(_e(reason), _e(status))
+                    if excluded else '<span class="muted status">{}</span>'.format(_e(status)))
+    if asset.get("group") == "nfts" or excluded:
+        mark = market = unrealized = dash(status)
+    else:
+        mark = _formatted(asset.get(variant + "_mark_price"), fmt_price) if asset.get(variant + "_mark_price") else dash(status)
+        market = _formatted(asset.get(variant + "_market_value")) if asset.get(variant + "_market_value") is not None else dash(status)
+        unrealized = pnl(asset.get(variant + "_unrealized")) if asset.get(variant + "_unrealized") is not None else dash(status)
+    anchor = "asset-{}{}".format(aid, anchor_suffix)
+    name = '<a class="asset-name" id="{}" href="/lots?asset={}">{}</a><br><span class="muted">{}</span>'.format(
+        _e(anchor), _e(quote(aid)), _e(asset.get("symbol") or "—"), _e(aid))
+    values = (name, _formatted(asset.get("qty_held"), fmt_qty),
+              _formatted(cost) if cost is not None else dash(status), mark, market, unrealized,
+              pnl(asset.get(variant + "_realized")) if asset.get(variant + "_realized") is not None else dash(status),
+              status_label)
+    exact_values = (asset.get("symbol") or aid, asset.get("qty_held"), cost,
+                    asset.get(variant + "_mark_price"), asset.get(variant + "_market_value"),
+                    asset.get(variant + "_unrealized"), asset.get(variant + "_realized"), status)
+    cells = []
+    for index, (exact, value) in enumerate(zip(exact_values, values)):
+        classes = ("num " if index in (1, 2, 3, 4, 5, 6) else "")
+        classes += "hide-narrow" if index in (3, 6) else ""
+        cells.append('<td class="{}" data-sort="{}">{}</td>'.format(
+            classes, _e(exact) if exact is not None else "", value))
+    filter_text = " ".join(str(value or "") for value in (asset.get("symbol"), aid, asset.get("contract"), status)).lower()
+    row = '<tbody class="asset" data-filter="{}"><tr>{}</tr>{}</tbody>'.format(
+        _e(filter_text), "".join(cells), _asset_detail_row(d, asset, variant, lots_by_asset, disposals_by_asset))
+    return row, excluded
+
+
+def _excluded_section(d, variant, rows, header_cells):
+    """Render variant-specific excluded basis totals and excluded asset rows."""
+    totals = d.get("totals", {}).get(variant, {}).get("excluded_open_basis_usdc", {})
+    out = ['<section class="excluded"><h3>Excluded from totals</h3>']
+    for reason in ("unmarked", "low_confidence"):
+        item = totals.get(reason, {"basis_usdc": "0", "count": 0})
+        empty = int(item.get("count", 0) or 0) == 0
+        out.append('<p>{}: {} · {} USDC · {} assets</p>'.format(
+            _e(reason), '<span class="muted">none</span>' if empty else "excluded",
+            _formatted(item.get("basis_usdc")), _e(item.get("count", 0))))
+    if rows:
+        out.append('<div class="table-wrap"><table><thead><tr>{}</tr></thead>{}</table></div>'.format(
+            header_cells, "".join(rows)))
+    out.append("</section>")
+    return "".join(out)
+
+
+def _asset_panel(d, assets, group, variant, suffix, lots_by_asset, disposals_by_asset):
+    """Render a complete group panel, including its main and excluded tables."""
+    group_assets = [asset for asset in assets if asset["group"] == group]
+    label = _ASSET_GROUP_LABELS[group]
+    panel_id = "asset-panel-{}{}".format(group, suffix)
+    tab_id = "tab-{}{}".format(group, suffix)
+    count_id = "count-{}{}".format(group, suffix)
+    header_cells = _asset_headers()
+    main_rows, excluded_rows = [], []
+    for asset in group_assets:
+        row, excluded = _asset_row(d, asset, variant, lots_by_asset, disposals_by_asset, suffix)
+        (excluded_rows if excluded else main_rows).append(row)
+    table = '<div class="table-wrap"><table class="sortable"><thead><tr>{}</tr></thead>{}</table></div>'.format(
+        header_cells, "".join(main_rows))
+    nfts_note = ('<p class="muted">{}</p>'.format(_e(d.get("nfts", {}).get("line", "counted, never summed")))
+                 if group == "nfts" else "")
+    return ('<section class="asset-panel" role="tabpanel" aria-labelledby="{}" id="{}">'
+            '<label class="filter-control">Filter assets <input type="search" aria-label="Filter assets" '
+            'data-filter-target="{}" data-count-target="{}"></label><p id="{}" class="muted">{} of {} shown</p>'
+            '{}{}{}</section>'.format(
+                tab_id, panel_id, panel_id, count_id, count_id, len(group_assets), len(group_assets),
+                table, _excluded_section(d, variant, excluded_rows, header_cells), nfts_note))
+
+
+def _variant_block(d, assets, variant, group, index, lots_by_asset, disposals_by_asset):
+    """Render one complete variant, using suffixes for ids after the first block."""
+    suffix = "" if index == 0 else "-" + variant
     groups = ("tokens", "nfts", "other") if group == "all" else (group,)
-    sections = []
-    for g in groups:
-        ga = [a for a in assets if a["group"] == g]
-        if g == "other" and not ga: continue
-        label = {"tokens": "Tokens", "nfts": "NFTs", "other": "Other"}[g]
-        panel_id = "asset-panel-" + g
-        tabs = '<button role="tab" id="tab-{}" aria-controls="{}" aria-selected="false">{} ({})</button>'.format(g, panel_id, label, len(ga))
-        headers = ["Asset", "Qty held", "Cost basis", "Mark price", "Market value", "Unrealized", "Realized", "Status"]
-        th = "".join('<th scope="col" class="{}" aria-sort="none"><button type="button">{}</button></th>'.format(("num " if i in (1,2,3,4,5,6) else "") + ("hide-narrow" if i in (3,6) else ""), _e(h)) for i,h in enumerate(headers))
-        table = ['<div class="table-wrap"><table class="sortable"><thead><tr>{}</tr></thead>'.format(th)]
-        main_rows, excluded = [], []
-        for a in ga:
-            aid = str(a["asset_id"]); selected = "all" if variant == "both" else variant; status = a.get(selected + "_value_status") or a.get("status") or "ok"
-            reason = report.excluded_reason(status) or (status if status in ("unmarked", "unpriced", "low_confidence", "unmarked") else None)
-            exclude_row = g != "nfts" and reason in ("unmarked", "low_confidence", "unpriced")
-            cost = a.get(selected + "_cost_basis")
-            if g == "nfts":
-                mp = mv = un = dash(status)
-                reason_label = '<span class="muted">{}</span>'.format(_e(status))
-            elif exclude_row:
-                mp = mv = un = dash(status) + ' <span class="muted status">{}</span>'.format(_e(status))
-                reason_label = '<span class="pill">{}</span>'.format(_e(reason))
-            else:
-                mp = _formatted(a.get(selected + "_mark_price"), fmt_price) if a.get(selected + "_mark_price") else dash(status)
-                mv = _formatted(a.get(selected + "_market_value")) if a.get(selected + "_market_value") is not None else dash(status)
-                un = pnl(a.get(selected + "_unrealized")) if a.get(selected + "_unrealized") is not None else dash(status)
-                reason_label = '<span class="muted">{}</span>'.format(_e(status if status != "ok" else "ok"))
-            sym = _e(a.get("symbol") or "—")
-            main_asset = '<a class="asset-name" id="asset-{}" href="/lots?asset={}">{}</a><br><span class="muted">{}</span>'.format(_e(aid), _e(quote(aid)), sym, _e(aid))
-            vals = [main_asset, _formatted(a.get("qty_held"),fmt_qty), _formatted(cost) if cost is not None else dash(status), mp, mv, un,
-                    pnl(a.get(selected+"_realized")) if a.get(selected+"_realized") is not None else dash(status), reason_label]
-            exacts = [a.get("symbol") or aid,a.get("qty_held"),cost,a.get(selected+"_mark_price"),a.get(selected+"_market_value"),a.get(selected+"_unrealized"),a.get(selected+"_realized"),status]
-            if variant == "both":
-                for v in report.VARIANTS:
-                    for k in ("cost_basis", "mark_price", "market_value", "unrealized", "realized"):
-                        if a.get(v+"_"+k) is not None: vals.append(_formatted(a[v+"_"+k], fmt_price if k=="mark_price" else fmt_usdc_signed if k in ("unrealized","realized") else fmt_usdc))
-            filter_text = " ".join(str(x or "") for x in (a.get("symbol"), aid, a.get("contract"), status)).lower()
-            cells = "".join('<td class="{}" data-sort="{}">{}</td>'.format(("num " if i in (1,2,3,4,5,6) else "") + ("hide-narrow" if i in (3,6) else ""), _e(exacts[i]) if exacts[i] is not None else "", vals[i]) for i in range(8))
-            tr = '<tbody class="asset" data-filter="{}"><tr>{}</tr>'.format(_e(filter_text),cells)
-            mark = d.get("asset_marks",{}).get(aid,{})
-            detail = ['<tr class="detail"><td colspan="8"><details><summary>Sources</summary><dl><dt>mark_source</dt><dd>{}</dd><dt>mark price id / confidence</dt><dd>{} / {}</dd><dt>As of</dt><dd>block {} · {} UTC / {} PT</dd><dt>Contract / address</dt><dd>{}</dd></dl>'.format(
-                _text(a.get("mark_price_source")),_text(mark.get("price_id")),_text(mark.get("confidence_label")),_e(a.get("block") or d.get("as_of_block","—")),_e(a.get("block_time_utc") or d.get("as_of_block_time_utc","unavailable")),_e(_pt(a.get("block_time_utc") or d.get("as_of_block_time_utc"))),
-                link_addr(a.get("contract")) if a.get("contract") and str(a.get("contract")).startswith("0x") else _text(a.get("contract")))]
-            if variant == "both":
-                for vv in report.VARIANTS:
-                    detail.append('<p>{}: cost {} · mark {} · market {} · unrealized {} · realized {}</p>'.format(_e(vv), _formatted(a.get(vv+"_cost_basis")), _formatted(a.get(vv+"_mark_price"),fmt_price), _formatted(a.get(vv+"_market_value")), _formatted(a.get(vv+"_unrealized"),fmt_usdc_signed), _formatted(a.get(vv+"_realized"),fmt_usdc_signed)))
-            ls=by_asset_lots.get(aid,[]); ds=by_asset_disp.get(aid,[])
-            detail.append('<h4>Lots ({})</h4>'.format(len(ls)))
-            detail.append('<div class="table-wrap"><table><thead><tr><th>lot_id</th><th>kind</th><th>block</th><th>tx</th><th>qty opened / remaining</th><th>basis</th><th>price_source</th></tr></thead><tbody>'.format())
-            for x in ls: detail.append('<tr><td>{}</td><td>{}</td><td>{}</td><td>{}</td><td>{} / {}</td><td>{}</td><td>{}</td></tr>'.format(_text(x.get("lot_id")),_text(x.get("kind")),_text(x.get("block")),_tx(x.get("tx_hash"),x.get("basescan")),_formatted(x.get("qty_opened"),fmt_qty),_formatted(x.get("qty_remaining"),fmt_qty),_formatted(x.get("basis_usdc")),_text(x.get("price_source"))))
-            detail.append('</tbody></table></div><h4>Disposals ({})</h4>'.format(len(ds)))
-            detail.append('<div class="table-wrap"><table><thead><tr><th>tx</th><th>qty</th><th>proceeds</th><th>cost</th><th>realized</th></tr></thead><tbody>')
-            for x in ds: detail.append('<tr><td>{}</td><td>{}</td><td>{}</td><td>{}</td><td>{}</td></tr>'.format(_tx(x.get("tx_hash"),x.get("basescan")),_formatted(x.get("qty"),fmt_qty),_formatted(x.get("proceeds_usdc")),_formatted(x.get("cost_usdc")),pnl(x.get("realized_usdc"))))
-            detail.append('</tbody></table></div><p><a href="/lots?asset={}">all lots and disposals for this asset</a> · <a href="/report.json">exact values</a></p></details></td></tr></tbody>'.format(_e(quote(aid))))
-            (excluded if exclude_row else main_rows).append(tr+"".join(detail))
-        table.extend(main_rows)
-        table.append('</table></div>')
-        countid='count-'+g
-        excluded_html='<section class="excluded"><h3>Excluded from totals</h3>'
-        for reason in ("unmarked","low_confidence"):
-            item=d.get("totals",{}).get(variant if variant != "both" else "all",{}).get("excluded_open_basis_usdc",{}).get(reason,{"basis_usdc":"0","count":0})
-            empty = int(item.get("count",0) or 0) == 0
-            excluded_html+='<p>{}: {} · {} USDC · {} assets</p>'.format(_e(reason),'<span class="muted">none</span>' if empty else 'excluded',_formatted(item.get("basis_usdc")),_e(item.get("count",0)))
-        if excluded:
-            excluded_html+='<div class="table-wrap"><table><thead><tr>{}</tr></thead>{}</table></div>'.format(th,''.join(excluded))
-        excluded_html+='</section>'
-        sections.append('<section class="asset-panel" role="tabpanel" aria-labelledby="tab-{}" id="{}"><h2>{} ({})</h2><label class="filter-control">Filter assets <input type="search" aria-label="Filter assets" data-filter-target="{}" data-count-target="{}"></label><p id="{}" class="muted">{} of {} shown</p>{}{}{}'.format(g,panel_id,label,len(ga),panel_id,countid,countid,len(ga),len(ga),''.join(table),excluded_html, '<p class="muted">{}</p>'.format(_e(d.get("nfts",{}).get("line","counted, never summed"))) if g=="nfts" else ''))
-    tabnav='<div class="tabs" role="tablist" aria-label="Asset groups">'+''.join('<button role="tab" id="tab-{}" aria-controls="asset-panel-{}" aria-selected="false">{} ({})</button>'.format(g,g,{"tokens":"Tokens","nfts":"NFTs","other":"Other"}[g],sum(a["group"]==g for a in assets)) for g in groups if g!="other" or any(a["group"]==g for a in assets))+'</div>'
-    content='<p>Variant: {}</p><nav aria-label="Mark variant">{}</nav>{}{}'.format(_e(variant),''.join(variant_links),tabnav,''.join(sections))
-    content+='<p class="totals-note">Totals for user_default\'s report are on <a href="/">Overview</a>.</p>'
+    panels = []
+    for asset_group in groups:
+        if asset_group == "other" and not any(asset["group"] == "other" for asset in assets):
+            continue
+        panels.append(_asset_panel(d, assets, asset_group, variant, suffix, lots_by_asset, disposals_by_asset))
+    tabs = []
+    for tab_group in groups:
+        if tab_group == "other" and not any(asset["group"] == "other" for asset in assets):
+            continue
+        count = sum(asset["group"] == tab_group for asset in assets)
+        tabs.append('<button role="tab" id="tab-{}{}" aria-controls="asset-panel-{}{}" aria-selected="false">{} ({})</button>'.format(
+            tab_group, suffix, tab_group, suffix, _ASSET_GROUP_LABELS[tab_group], count))
+    tabnav = '<div class="tabs" role="tablist" aria-label="Asset groups">{}</div>'.format("".join(tabs))
+    return '<section class="variant"><h2>{}</h2>{}{}</section>'.format(
+        _e(_VARIANT_CAPTIONS[variant]), tabnav, "".join(panels))
+
+
+def _assets(d, info, query):
+    """Render complete sortable variant asset blocks in report order."""
+    params = parse_qs(query, keep_blank_values=True)
+    selected_variant = params.get("variant", ["all"])[0]
+    group = params.get("group", ["all"])[0]
+    if selected_variant not in ("all", "excl_low", "both") or group not in ("tokens", "nfts", "other", "all"):
+        return _error(d, info, "Bad query value", 400)
+    variants = report.VARIANTS if selected_variant == "both" else (selected_variant,)
+    assets = [asset for asset in report_files.assets_from_report(d) if group == "all" or asset["group"] == group]
+    lots_by_asset, disposals_by_asset = _asset_index(d)
+    variant_links = []
+    for value, label in (("all", "All marks"), ("excl_low", "Excluding low-confidence (excl_low)"),
+                         ("both", "Both variants")):
+        href_query = "variant={}&group={}".format(value, quote(group))
+        variant_links.append('<a class="nav-link{}" href="/assets?{}">{}</a>'.format(
+            " current" if value == selected_variant else "", _e(href_query), _e(label)))
+    blocks = [_variant_block(d, assets, value, group, index, lots_by_asset, disposals_by_asset)
+              for index, value in enumerate(variants)]
+    content = '<nav aria-label="Mark variant">{}</nav>{}'.format("".join(variant_links), "".join(blocks))
+    content += '<p class="totals-note">Totals for user_default\'s report are on <a href="/">Overview</a>.</p>'
     return _layout(d, info, "Assets", content, script=True)
 
 

@@ -80,15 +80,51 @@ class PurePages(unittest.TestCase):
             for a in main_rows:
                 for field in ("all_market_value", "all_unrealized", "all_realized", "all_cost_basis"):
                     raw = a.get(field)
-                    if raw is not None:
+                    if raw not in (None, ""):
                         self.assertIn('title="exact: {}"'.format(raw), body)
-                self.assertIn('data-sort="{}"'.format(a.get("all_market_value") or ""), body)
+                raw_market_value = a.get("all_market_value")
+                self.assertIn('data-sort="{}"'.format(raw_market_value if raw_market_value not in (None, "") else ""), body)
+                if raw_market_value in (None, ""):
+                    asset_tbody = next(group for group in re.findall(
+                        r'<tbody class="asset"[^>]*>.*?</tbody>', body, re.S)
+                        if 'id="asset-{}"'.format(a["asset_id"]) in group)
+                    asset_cells = re.findall(r'<td[^>]*data-sort="[^"]*">(.*?)</td>', asset_tbody, re.S)
+                    self.assertEqual(len(asset_cells), 8)
+                    self.assertIn("—", asset_cells[4])
+                    self.assertRegex(asset_tbody, r'<td[^>]*data-sort="">[^<]*<span class="muted"[^>]*>—</span>')
                 self.assertIn('<tr class="detail">', body)
             for lot in REPORT["lots"]:
                 if str(lot["asset_id"]) in {str(a["asset_id"]) for a in rows}:
                     self.assertIn('href="https://basescan.org/tx/{}"'.format(lot["tx_hash"]), body)
             self.assertIn('role="tablist"', body)
             self.assertIn('aria-label="Filter assets"', body)
+            _, both_body = self.page("/assets", "variant=both&group=" + group)
+            both_groups = re.findall(r'<tbody class="asset"[^>]*><tr>', both_body)
+            self.assertEqual(len(both_groups), 2 * len(rows))
+
+    def test_both_variant_blocks_have_unique_ids_and_variant_exclusions(self):
+        status, body = self.page("/assets", "variant=both")
+        self.assertEqual(status, 200)
+        self.assertIn("<h2>All marks</h2>", body)
+        self.assertIn("<h2>Excluding low-confidence marks (excl_low)</h2>", body)
+        ids = re.findall(r'\bid="([^"]+)"', body)
+        self.assertEqual(len(ids), len(set(ids)))
+        excluded_block = body[body.index("<h2>Excluding low-confidence marks (excl_low)</h2>"):]
+        excluded_section = excluded_block[excluded_block.index('<section class="excluded">'):]
+        asset_28_rows = [row for row in re.findall(r'<tbody class="asset"[^>]*>.*?</tbody>', excluded_section, re.S)
+                         if 'asset-28-excl_low' in row]
+        self.assertEqual(len(asset_28_rows), 1)
+        self.assertIn("Excluded from totals", excluded_section)
+        self.assertIn("excluded: low_confidence (dex_reserves_thin)", asset_28_rows[0])
+        self.assertIn("excluded: low_confidence (dex_reserves_thin)", body)
+
+    def test_excl_low_overview_asset_anchors_exist(self):
+        _, body = self.page("/assets", "variant=excl_low")
+        overview_body = self.page("/")[1]
+        linked_ids = set(re.findall(r'href="/assets#asset-(\d+)"', overview_body))
+        page_ids = set(re.findall(r'\bid="asset-(\d+)"', body))
+        self.assertTrue(linked_ids)
+        self.assertTrue(linked_ids.issubset(page_ids))
 
     def test_sort_filter_script_is_static_and_nojs_markup_is_visible(self):
         for path, query in (("/assets", ""), ("/lots", ""), ("/sources", "")):
@@ -154,7 +190,8 @@ class PurePages(unittest.TestCase):
         status, body = self.page("/assets", "variant=all", d=d)
         self.assertEqual(status, 200)
         self.assertIn("&lt;script&gt;alert(1)&lt;/script&gt;", body)
-        self.assertNotIn("<script>", body)
+        self.assertNotIn("<script>alert(1)</script>", body)
+        self.assertEqual(len(re.findall(r"<script\b", body, re.I)), 1)
 
     def test_sources_and_json_route(self):
         status, body = self.page("/sources")
