@@ -386,11 +386,12 @@ def _asset_row(d, asset, variant, lots_by_asset, disposals_by_asset, anchor_suff
     anchor = "asset-{}{}".format(aid, anchor_suffix)
     name = '<a class="asset-name" id="{}" href="/lots?asset={}">{}</a><br><span class="muted">{}</span>'.format(
         _e(anchor), _e(quote(aid)), _e(asset.get("symbol") or "—"), _e(aid))
-    values = (name, _formatted(asset.get("qty_held"), fmt_qty),
+    qty_held = asset.get(variant + "_qty_held")
+    values = (name, _formatted(qty_held, fmt_qty),
               _formatted(cost) if cost is not None else dash(status), mark, market, unrealized,
               pnl(asset.get(variant + "_realized")) if asset.get(variant + "_realized") is not None else dash(status),
               status_label)
-    exact_values = (asset.get("symbol") or aid, asset.get("qty_held"), cost,
+    exact_values = (asset.get("symbol") or aid, qty_held, cost,
                     asset.get(variant + "_mark_price"), asset.get(variant + "_market_value"),
                     asset.get(variant + "_unrealized"), asset.get(variant + "_realized"), status)
     cells = []

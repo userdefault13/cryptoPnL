@@ -63,6 +63,30 @@ class PurePages(unittest.TestCase):
         asset_row = next(line for line in body.split("<tr>") if 'id="asset-28"' in line)
         self.assertNotIn('<td>0</td>', asset_row)
 
+    def test_asset_qty_held_is_variant_specific_exact_and_formatted(self):
+        assets = report_files.assets_from_report(REPORT)
+        for variant in ("all", "excl_low"):
+            with self.subTest(variant=variant):
+                status, body = self.page("/assets", "variant=" + variant)
+                self.assertEqual(status, 200)
+                rows = re.findall(r'<tbody class="asset"[^>]*>.*?</tbody>', body, re.S)
+                self.assertEqual(len(rows), len(assets))
+                for asset in assets:
+                    aid = str(asset["asset_id"])
+                    asset_row = next(row for row in rows if 'id="asset-{}"'.format(aid) in row)
+                    qty_held = asset.get(variant + "_qty_held")
+                    main_row = re.search(r"<tr>(.*?)</tr>", asset_row, re.S).group(1)
+                    cells = re.findall(r'<td[^>]*>(.*?)</td>', main_row, re.S)
+                    self.assertEqual(len(cells), 8)
+                    qty_cell = cells[1]
+                    if qty_held not in (None, ""):
+                        self.assertIn('title="exact: {}"'.format(qty_held), qty_cell)
+                        self.assertIn(ui_pages.fmt_qty(qty_held), qty_cell)
+                        self.assertNotIn("—", qty_cell)
+                        self.assertIn('data-sort="{}"'.format(qty_held), main_row)
+                    else:
+                        self.assertIn("—", qty_cell)
+
     def test_asset_groups_keep_report_order_exact_sort_values_and_sources(self):
         for group in ("tokens", "nfts", "other"):
             rows = [a for a in report_files.assets_from_report(REPORT) if a["group"] == group]
