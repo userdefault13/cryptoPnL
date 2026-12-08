@@ -1,7 +1,7 @@
 """P5.1 file and citation checks (architect's revised P5 plan, P5.1 'files and citations') over two report outputs (run1, run2).
   python scripts/p5_1_check.py CHAIN RUN1_DIR RUN2_DIR REQLOG EXP_ASSETS_CSV_MD5 EXP_ROWS_CSV_MD5 EXP_REPORT_MD_MD5 EXP_REPORT_MD5
 Checks: report.json report_md5 == EXP_REPORT_MD5 (P5.0 value, unchanged); the three new files deterministic across runs and == expected;
-no personal name ('Julius') in any output; footer last in md and as the last comment line of each csv; the unpriced-NFT line in md (even
+no personal name (the personal name) in any output; footer last in md and as the last comment line of each csv; the unpriced-NFT line in md (even
 at 0); 'Gas with no trade' / 'Spends' / 'Gotchis and portals' copy; rows.csv data rows == engine lots + disposals; every citation cell
 filled (never blank), unpriced rows say 'unpriced: <reason>', no price field is 0; priced rows cite tx_hash, block, price_source and a
 basescan link; header-only reqlog."""
