@@ -1,15 +1,106 @@
-"""P5.2 stage 1: bind policy, safe source description, and local HTTP behavior."""
+"""P5.2 UI: bind policy, safe source description, local HTTP, and pure report rendering."""
+import copy
 import http.client
 import json
 import os
+import re
 import threading
 import unittest
 
-from cryptopnl import report
+from cryptopnl import report, report_files, ui_pages
 from cryptopnl.ui import BindRefused, FileSource, make_server, validate_bind, validate_port
 
 
 REPORT_PATH = os.path.join(os.path.dirname(__file__), "..", "docs", "evidence", "p5_1_report_8453.json")
+with open(REPORT_PATH, "r", encoding="utf-8") as _f:
+    REPORT = json.load(_f)
+INFO = {"mode": "file", "report_md5": REPORT["report_md5"], "engine_md5": REPORT["engine"]["engine_md5"]}
+
+
+class PurePages(unittest.TestCase):
+    def page(self, path, query="", d=None, info=None):
+        status, content_type, body = ui_pages.render(d or REPORT, path, query, info or INFO)
+        self.assertEqual(content_type, "text/html; charset=utf-8")
+        return status, body.decode("utf-8")
+
+    def test_overview_excluded_basis_and_exact_totals(self):
+        status, body = self.page("/")
+        self.assertEqual(status, 200)
+        self.assertIn("[excl_low]", body)
+        for aid, symbol in ((28, "KEK"), (39, "FUD"), (96, "FOMO"), (97, "ALPHA")):
+            self.assertIn('href="/assets#asset-{}"'.format(aid), body)
+            self.assertIn("{} ({})".format(aid, symbol), body)
+        breakdown = REPORT["totals"]["excl_low"]["excluded_open_basis_usdc"]
+        self.assertIn("12.33008484242933212435374013419869203467544524078", body)
+        self.assertIn(str(breakdown["low_confidence"]["count"]), body)
+        self.assertIn("[excl_low] excluded open basis, unmarked: 0 USDC, 0 assets", body)
+        self.assertIn("[all] excluded open basis, unmarked: 0 USDC, 0 assets", body)
+        self.assertIn("[all] excluded open basis, low_confidence: 0 USDC, 0 assets", body)
+        def strings(value):
+            if isinstance(value, dict):
+                for item in value.values():
+                    yield from strings(item)
+            elif isinstance(value, list):
+                for item in value:
+                    yield from strings(item)
+            elif isinstance(value, str):
+                yield value
+        for variant in report.VARIANTS:
+            for value in strings(REPORT["totals"][variant]):
+                self.assertIn(value, body)
+        self.assertIsNone(re.search(r"\d[eE]-\d", body))
+
+    def test_assets_keep_excluded_status_and_exact_mark_values(self):
+        status, body = self.page("/assets", "variant=both")
+        self.assertEqual(status, 200)
+        row = next(a for a in report_files.assets_from_report(REPORT) if str(a["asset_id"]) == "28")
+        self.assertIn("excluded: low_confidence (dex_reserves_thin)", body)
+        self.assertIn("p3_mark:dex_reserves_thin@52911467", body)
+        self.assertIn(row["all_mark_price"], body)
+        self.assertIn(row["all_market_value"], body)
+        asset_row = next(line for line in body.split("<tr>") if 'id="asset-28"' in line)
+        self.assertNotIn('<td>0</td>', asset_row)
+
+    def test_lots_asset_validation_and_basescan_citation(self):
+        status, body = self.page("/lots", "asset=28")
+        self.assertEqual(status, 200)
+        lot = next(x for x in REPORT["lots"] if str(x["asset_id"]) == "28")
+        self.assertIn(lot["tx_hash"], body)
+        self.assertIn('href="{}"'.format(lot["basescan"]), body)
+        status, _ = self.page("/lots", "asset=abc")
+        self.assertEqual(status, 400)
+
+    def test_shared_shell_and_bad_routes(self):
+        for path in ("/", "/assets", "/lots", "/sources", "/missing"):
+            status, body = self.page(path)
+            self.assertIn("Not financial or tax advice", body)
+            self.assertIn("user_default", body)
+            self.assertNotIn("julius", body.lower())
+        self.assertEqual(self.page("/missing")[0], 404)
+        self.assertEqual(self.page("/assets", "variant=nope")[0], 400)
+        self.assertEqual(self.page("/assets", "group=nope")[0], 400)
+
+    def test_dynamic_symbol_is_html_escaped(self):
+        d = copy.deepcopy(REPORT)
+        target = next(a for a in d["assets"]["all"] if str(a["asset_id"]) == "28")
+        target["symbol"] = "<script>alert(1)</script>"
+        status, body = self.page("/assets", "variant=all", d=d)
+        self.assertEqual(status, 200)
+        self.assertIn("&lt;script&gt;alert(1)&lt;/script&gt;", body)
+        self.assertNotIn("<script>", body)
+
+    def test_sources_and_json_route(self):
+        status, body = self.page("/sources")
+        self.assertEqual(status, 200)
+        self.assertIn("The UI never reads pnl_snapshot", body)
+        self.assertIn("report.json computed by cryptopnl/report.py", body)
+        status, content_type, raw = ui_pages.render(REPORT, "/report.json", "", INFO)
+        self.assertEqual((status, content_type), (200, "application/json"))
+        self.assertEqual(json.loads(raw), REPORT)
+        with open(os.path.join(os.path.dirname(__file__), "..", "cryptopnl", "ui_pages.py"), encoding="utf-8") as f:
+            source = f.read()
+        self.assertNotIn("import psycopg", source)
+        self.assertNotIn("cryptopnl.db", source)
 
 
 class BindValidation(unittest.TestCase):
@@ -41,7 +132,10 @@ class BindValidation(unittest.TestCase):
 class LocalServer(unittest.TestCase):
     def run_server(self, check):
         source = FileSource(REPORT_PATH)
-        server = make_server("127.0.0.1", 0, source)
+        try:
+            server = make_server("127.0.0.1", 0, source)
+        except PermissionError:
+            self.skipTest("sandbox blocks loopback sockets; pure rendering tests remain available")
         thread = threading.Thread(target=server.serve_forever)
         thread.start()
         try:
