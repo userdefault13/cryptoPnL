@@ -1,0 +1,171 @@
+[2m▸ injecting 1 var(s) from cryptoPnL[0m
+== 1 P4 gates (scripts/p4_test.sh 8453 cryptopnl_p41_base cryptopnl_p4_5_1_rerun2)
+p4_test outputs: /tmp/p51_p4e.xYOrFy
+== 1 source ledger md5 (cryptopnl_p41_base)
+{"chain_id": 8453, "ledger_rows": 1647, "ledger_min_block": 4328142, "ledger_max_block": 52911467, "ledger_md5_v1": "e2d0888c046bcbc473f5d2e94fc33ee9", "ledger_rows_pre_p4_1": 1632, "ledger_md5_v1_pre_p4_1": "9a6b57dc1eea30463b07a36ca7d2f632", "internal_eth_txs": 15, "pocket_txs": 154, "untouched_excluded_txs": 169, "untouched_txs_from": "self", "ledger_rows_untouched_txs": 1285, "ledger_md5_v1_untouched_txs": "fc5033e0967575cda70f44fd6db920f3", "ledger_md5_v2": "eaead37d4a6b3e7e678f5b375cc8b6fd", "ledger_md5_v2_valued": "9fb7f563a36e861f1246873abd5e4d7e", "ledger_md5_report": "bb50f055eafb1c836fb2972c0e6585cc", "review_rows": 10, "review_md5": "ec3acdc693b961a1d3db270c6b61698d"}
+v2 eaead37d4a6b3e7e678f5b375cc8b6fd (structural gate) and v2_valued 9fb7f563a36e861f1246873abd5e4d7e (valued gate) over 1647 rows: OK
+v1 e2d0888c046bcbc473f5d2e94fc33ee9; v1 over pre-P4.1 rows 9a6b57dc1eea30463b07a36ca7d2f632 (1632 rows; moved by rule 2 by design; pre-P4.1 v1 was 210a71d811fd872a970b1d11770ced05)
+v1 over untouched-tx rows (continuity) fc5033e0967575cda70f44fd6db920f3 (1285 rows; excluded 169 P4.1-touched txs = 15 internal-ETH + 154 pocket); not gated
+== 2 copy cryptopnl_p41_base -> cryptopnl_p4_5_1_rerun2, migrate the copy
+NOTICE:  database "cryptopnl_p4_5_1_rerun2" does not exist, skipping
+{"applied": []}
+== 3 full rebuild
+rebuild ('a029e30979832d6024ee06824f2af5b9', 'be396f7af8e9311100195ef90d537e7f', 'd680e028de8dab1fb70b6a3cb9b47123', 356, 770)
+== 4 incremental from block 38945509
+incremental == rebuild: OK
+== 5 reconciliation
+as_of_block=52911467 set_by=last ledger block acceptance=PASS identity_pass=True total_residual=0 exits=50 failures=[]
+no unexplained gap
+pockets (P4.1 rule 7): ghst_gate={'in_eq_out': True, 'in_raw': '652629999999999997500', 'out_raw': '652629999999999997500'} owner_mismatch_legs=10
+== 6 snapshot x2
+{"as_of": {"as_of_block": 52911467, "last_ledger_block": 52911467, "set_by": "last ledger block"}, "as_of_block": 52911467, "chain": 8453, "gate_all_rows_at_or_before_as_of": true, "income_lines": [{"entries": 1, "income_subtype": "dao_distribution", "source_ref": "0xf50326e1a6c6949cc390c4efe8ea538e29a4fa11", "unpriced_entries": 0, "usdc": "3175.4022700608818552424560829145276190693107143605"}, {"entries": 156, "income_subtype": "rarity_farming_payout", "source_ref": "0xf52398257a254d541f392667600901f710a006ed", "txs": 104, "unpriced_entries": 0, "usdc": "200.3551896765666907494510524681161133090515476738"}, {"entries": 31, "income_subtype": "general", "source_ref": null, "unpriced_entries": 0, "usdc": "0.14162696287137066493330087583504704313280079798697"}], "ledger_rows": 1647, "marks": {"missing": [], "no_valid_mark": {}, "priced": 7}, "pnl_snapshot_md5": "d6831484d717297034323e300833bc08", "pnl_snapshot_rows": 190, "policy": {"deposit": "pending", "fee": "capitalize", "fee_split": "basis_else_equal", "fee_without_trade": "expense", "internal_transfer": "carry", "mark": "p3_mark_at_as_of", "nft_mark": "p3_price_else_exclude", "queue_split": "recipe_else_equal", "recipe": "stored_craft_recipe_cost", "shortfall": "pending", "withdrawal": "exit"}, "rows_after_as_of": 0, "state_at_as_of": "fifo_run (db)", "tx_index_null_rows": 1326}
+{"as_of": {"as_of_block": 52911467, "last_ledger_block": 52911467, "set_by": "last ledger block"}, "as_of_block": 52911467, "chain": 8453, "gate_all_rows_at_or_before_as_of": true, "income_lines": [{"entries": 1, "income_subtype": "dao_distribution", "source_ref": "0xf50326e1a6c6949cc390c4efe8ea538e29a4fa11", "unpriced_entries": 0, "usdc": "3175.4022700608818552424560829145276190693107143605"}, {"entries": 156, "income_subtype": "rarity_farming_payout", "source_ref": "0xf52398257a254d541f392667600901f710a006ed", "txs": 104, "unpriced_entries": 0, "usdc": "200.3551896765666907494510524681161133090515476738"}, {"entries": 31, "income_subtype": "general", "source_ref": null, "unpriced_entries": 0, "usdc": "0.14162696287137066493330087583504704313280079798697"}], "ledger_rows": 1647, "marks": {"missing": [], "no_valid_mark": {}, "priced": 7}, "pnl_snapshot_md5": "d6831484d717297034323e300833bc08", "pnl_snapshot_rows": 190, "policy": {"deposit": "pending", "fee": "capitalize", "fee_split": "basis_else_equal", "fee_without_trade": "expense", "internal_transfer": "carry", "mark": "p3_mark_at_as_of", "nft_mark": "p3_price_else_exclude", "queue_split": "recipe_else_equal", "recipe": "stored_craft_recipe_cost", "shortfall": "pending", "withdrawal": "exit"}, "rows_after_as_of": 0, "state_at_as_of": "fifo_run (db)", "tx_index_null_rows": 1326}
+snapshot byte-identical: OK (073c7309092403d31f6887d2bd2d3e2f)
+== 7 unit suites (pure engine)
+OK
+P4 PASS chain 8453 (6 s)
+docs/evidence unchanged by p4_test (snapshot before == after; p4_test outputs: /tmp/p51_p4e.xYOrFy)
+ledger_rows=1647
+ledger_md5_v2=eaead37d4a6b3e7e678f5b375cc8b6fd
+ledger_md5_v2_valued=9fb7f563a36e861f1246873abd5e4d7e
+engine md5 a029e30979832d6024ee06824f2af5b9 == EXP_ENGINE_MD5; P4 residual 0; gate block 52911467
+== 2 report files x2 at block 52911467 on cryptopnl_p4_5_1_rerun2 (--no-snapshot-upsert)
+{"as_of_block": 52911467, "assets_csv_md5": "98d03c4ba22637763cac22a009a50379", "engine_disposals": 770, "engine_lots": 356, "engine_md5": "a029e30979832d6024ee06824f2af5b9", "expenses_by_kind": {"expenses_usdc": "6.3870242856451961148830978031311663536334926894946", "fee_kind_equals_gas_expense": true, "fee_kind_usdc": "6.3653805801485305559789398353131158809668911040664", "gas_expense_usdc": "6.3653805801485305559789398353131158809668911040664", "kinds_sum_equals_expenses": true, "other_kinds": [], "sum_of_kinds_usdc": "6.3870242856451961148830978031311663536334926894946"}, "per_asset_sums_ok": {"all": true, "excl_low": true}, "pnl_snapshot_md5": "d6831484d717297034323e300833bc08", "pnl_snapshot_rows": 190, "pnl_snapshot_rows_produced": 190, "read_only": {"transaction_read_only_at_end": "on", "transaction_read_only_at_start": "on"}, "report_md5": "f14fb636d260bc849959a28a99badda5", "report_md_md5": "2cfec3c74d6479c0918f459ff51b5ab4", "rows_csv_md5": "756796af6045723612e56c407298f898", "total_residual": "0", "upsert": null, "zero_price_fields": 0}
+STATS {}
+{"as_of_block": 52911467, "assets_csv_md5": "98d03c4ba22637763cac22a009a50379", "engine_disposals": 770, "engine_lots": 356, "engine_md5": "a029e30979832d6024ee06824f2af5b9", "expenses_by_kind": {"expenses_usdc": "6.3870242856451961148830978031311663536334926894946", "fee_kind_equals_gas_expense": true, "fee_kind_usdc": "6.3653805801485305559789398353131158809668911040664", "gas_expense_usdc": "6.3653805801485305559789398353131158809668911040664", "kinds_sum_equals_expenses": true, "other_kinds": [], "sum_of_kinds_usdc": "6.3870242856451961148830978031311663536334926894946"}, "per_asset_sums_ok": {"all": true, "excl_low": true}, "pnl_snapshot_md5": "d6831484d717297034323e300833bc08", "pnl_snapshot_rows": 190, "pnl_snapshot_rows_produced": 190, "read_only": {"transaction_read_only_at_end": "on", "transaction_read_only_at_start": "on"}, "report_md5": "f14fb636d260bc849959a28a99badda5", "report_md_md5": "2cfec3c74d6479c0918f459ff51b5ab4", "rows_csv_md5": "756796af6045723612e56c407298f898", "total_residual": "0", "upsert": null, "zero_price_fields": 0}
+STATS {}
+pnl_snapshot on the copy unchanged by --no-snapshot-upsert: 190|d6831484d717297034323e300833bc08
+== 3 checks
+FAIL report.json report_md5 == EXP_REPORT_MD5 (both runs): f14fb636d260bc849959a28a99badda5 / f14fb636d260bc849959a28a99badda5
+OK   report.json content stable except generated_at
+OK   report engine md5 / lots / disposals stable: a029e30979832d6024ee06824f2af5b9
+OK   per-asset sums equal totals [all]
+OK   per-asset sums equal totals [excl_low]
+OK   report residual within SUM_TOL: 0
+OK   no 0 price in report.json
+FAIL assets.csv md5 == expected (both runs): 98d03c4ba22637763cac22a009a50379 / 98d03c4ba22637763cac22a009a50379 expected 938e3201c4a146a08e7f557489d5619b
+OK   rows.csv md5 == expected (both runs): 756796af6045723612e56c407298f898 / 756796af6045723612e56c407298f898 expected 756796af6045723612e56c407298f898
+FAIL report.md md5 == expected (both runs): 2cfec3c74d6479c0918f459ff51b5ab4 / 2cfec3c74d6479c0918f459ff51b5ab4 expected d6ee235b431b19ea8d7813a992725124
+OK   run 1 assets.csv has no personal name
+OK   run 1 rows.csv has no personal name
+OK   run 1 report.md has no personal name
+OK   run 1 report.json has no personal name
+OK   run 1 md footer is the last line
+OK   run 1 md has the unpriced-NFT line: 318 NFTs held have no market price at block 52911467 and are left out of unrealized PnL (not valued at 0 or at cost).
+OK   run 1 md copy: Gas with no trade / Spends / Gotchis and portals / user_default
+OK   run 1 assets.csv footer is the last comment line
+OK   run 1 rows.csv footer is the last comment line
+OK   run 1 rows.csv count == engine lots + disposals: 356 lots + 770 disposals = 1126
+OK   run 1 rows.csv: blank only with status, unpriced has a reason, no 0 price, priced rows cited: blank-rule violations 0, unpriced w/o reason 0, zero price 0, priced w/o citation 0, unpriced w/o status 0
+OK   run 1 rows.csv status wording is one of the allowed forms: []
+OK   run 1 assets.csv: one row per report asset, blank only with status, NFT rows null + 'excluded: NFT (D3)', no 0 mark, priced marks cite p3_mark source@block: 95 asset rows (report 95), blank-rule violations 0, zero mark 0, priced w/o source 0, NFT rows not null 0
+OK   run 1 CSV column sums == report.json totals (tol 1E-30): 15 sums, max diff 3E-47
+OK   run 1 split residual [all] assets.csv counted rows cost_basis - totals.all.open_basis_usdc (tol 1E-30): 0E-48
+OK   run 1 split residual [all] assets.csv unmarked rows cost_basis - totals.all.excluded_open_basis_usdc.unmarked.basis_usdc (tol 1E-30): 0E+0
+OK   run 1 split residual [all] assets.csv unmarked rows cost_basis - lots[] basis_remaining_usdc of those assets (tol 1E-30): 0E+0
+OK   run 1 split residual [all] assets.csv unmarked asset list == unmarked rows (0 = same set) (tol 1E-30): 0E+0
+OK   run 1 split residual [all] assets.csv low_confidence rows cost_basis - totals.all.excluded_open_basis_usdc.low_confidence.basis_usdc (tol 1E-30): 0E+0
+OK   run 1 split residual [all] assets.csv low_confidence rows cost_basis - lots[] basis_remaining_usdc of those assets (tol 1E-30): 0E+0
+OK   run 1 split residual [all] assets.csv low_confidence asset list == low_confidence rows (0 = same set) (tol 1E-30): 0E+0
+OK   run 1 split residual [excl_low] assets.csv counted rows cost_basis - totals.excl_low.open_basis_usdc (tol 1E-30): 0E-48
+OK   run 1 split residual [excl_low] assets.csv unmarked rows cost_basis - totals.excl_low.excluded_open_basis_usdc.unmarked.basis_usdc (tol 1E-30): 0E+0
+OK   run 1 split residual [excl_low] assets.csv unmarked rows cost_basis - lots[] basis_remaining_usdc of those assets (tol 1E-30): 0E+0
+OK   run 1 split residual [excl_low] assets.csv unmarked asset list == unmarked rows (0 = same set) (tol 1E-30): 0E+0
+OK   run 1 split residual [excl_low] assets.csv low_confidence rows cost_basis - totals.excl_low.excluded_open_basis_usdc.low_confidence.basis_usdc (tol 1E-30): 0E-48
+OK   run 1 split residual [excl_low] assets.csv low_confidence rows cost_basis - lots[] basis_remaining_usdc of those assets (tol 1E-30): 1E-48
+OK   run 1 split residual [excl_low] assets.csv low_confidence asset list == low_confidence rows (0 = same set) (tol 1E-30): 0E+0
+OK   run 2 assets.csv has no personal name
+OK   run 2 rows.csv has no personal name
+OK   run 2 report.md has no personal name
+OK   run 2 report.json has no personal name
+OK   run 2 md footer is the last line
+OK   run 2 md has the unpriced-NFT line: 318 NFTs held have no market price at block 52911467 and are left out of unrealized PnL (not valued at 0 or at cost).
+OK   run 2 md copy: Gas with no trade / Spends / Gotchis and portals / user_default
+OK   run 2 assets.csv footer is the last comment line
+OK   run 2 rows.csv footer is the last comment line
+OK   run 2 rows.csv count == engine lots + disposals: 356 lots + 770 disposals = 1126
+OK   run 2 rows.csv: blank only with status, unpriced has a reason, no 0 price, priced rows cited: blank-rule violations 0, unpriced w/o reason 0, zero price 0, priced w/o citation 0, unpriced w/o status 0
+OK   run 2 rows.csv status wording is one of the allowed forms: []
+OK   run 2 assets.csv: one row per report asset, blank only with status, NFT rows null + 'excluded: NFT (D3)', no 0 mark, priced marks cite p3_mark source@block: 95 asset rows (report 95), blank-rule violations 0, zero mark 0, priced w/o source 0, NFT rows not null 0
+OK   run 2 CSV column sums == report.json totals (tol 1E-30): 15 sums, max diff 3E-47
+OK   run 2 split residual [all] assets.csv counted rows cost_basis - totals.all.open_basis_usdc (tol 1E-30): 0E-48
+OK   run 2 split residual [all] assets.csv unmarked rows cost_basis - totals.all.excluded_open_basis_usdc.unmarked.basis_usdc (tol 1E-30): 0E+0
+OK   run 2 split residual [all] assets.csv unmarked rows cost_basis - lots[] basis_remaining_usdc of those assets (tol 1E-30): 0E+0
+OK   run 2 split residual [all] assets.csv unmarked asset list == unmarked rows (0 = same set) (tol 1E-30): 0E+0
+OK   run 2 split residual [all] assets.csv low_confidence rows cost_basis - totals.all.excluded_open_basis_usdc.low_confidence.basis_usdc (tol 1E-30): 0E+0
+OK   run 2 split residual [all] assets.csv low_confidence rows cost_basis - lots[] basis_remaining_usdc of those assets (tol 1E-30): 0E+0
+OK   run 2 split residual [all] assets.csv low_confidence asset list == low_confidence rows (0 = same set) (tol 1E-30): 0E+0
+OK   run 2 split residual [excl_low] assets.csv counted rows cost_basis - totals.excl_low.open_basis_usdc (tol 1E-30): 0E-48
+OK   run 2 split residual [excl_low] assets.csv unmarked rows cost_basis - totals.excl_low.excluded_open_basis_usdc.unmarked.basis_usdc (tol 1E-30): 0E+0
+OK   run 2 split residual [excl_low] assets.csv unmarked rows cost_basis - lots[] basis_remaining_usdc of those assets (tol 1E-30): 0E+0
+OK   run 2 split residual [excl_low] assets.csv unmarked asset list == unmarked rows (0 = same set) (tol 1E-30): 0E+0
+OK   run 2 split residual [excl_low] assets.csv low_confidence rows cost_basis - totals.excl_low.excluded_open_basis_usdc.low_confidence.basis_usdc (tol 1E-30): 0E-48
+OK   run 2 split residual [excl_low] assets.csv low_confidence rows cost_basis - lots[] basis_remaining_usdc of those assets (tol 1E-30): 1E-48
+OK   run 2 split residual [excl_low] assets.csv low_confidence asset list == low_confidence rows (0 = same set) (tol 1E-30): 0E+0
+OK   header-only reqlog (0 RPC, 0 HyperSync): 1 line(s)
+P5.1 CHECKS FAIL: report.json report_md5 == EXP_REPORT_MD5 (both runs); assets.csv md5 == expected (both runs); report.md md5 == expected (both runs)
+P5.1 FAIL: p5_1_check
+== 3b p5_0_check and seed_rank on the copy (read-only)
+p5_0_check exit code 0: P5.0 CHECKS PASS
+seed_rank exit code 0
+== 3c evidence summary
+== P5.1 evidence summary (actual values)
+engine md5: P4 rebuild evidence file a029e30979832d6024ee06824f2af5b9; report run 1 replay a029e30979832d6024ee06824f2af5b9; run 2 replay a029e30979832d6024ee06824f2af5b9; stored in the DB a029e30979832d6024ee06824f2af5b9; stored differs from replay: False (this run's EXP_ENGINE_MD5=a029e30979832d6024ee06824f2af5b9)
+ledger v2 md5: eaead37d4a6b3e7e678f5b375cc8b6fd over ledger_rows=1647 (this run's EXP_LEDGER_MD5_V2=eaead37d4a6b3e7e678f5b375cc8b6fd)
+ledger v2_valued md5: 9fb7f563a36e861f1246873abd5e4d7e (this run's EXP_LEDGER_MD5_V2_VALUED=9fb7f563a36e861f1246873abd5e4d7e)
+P4 residual: 0 (acceptance PASS, identity_pass True)
+report residual (report policy): run 1 0; run 2 0
+report_md5: old EXP_REPORT_MD5 ea6ce938; new run 1 f14fb636d260bc849959a28a99badda5; run 2 f14fb636d260bc849959a28a99badda5; stable across the two runs: True
+split residuals (signed, sum - reference; SUM_TOL 1E-30):
+  [all] report.json assets counted rows cost_basis - totals.all.open_basis_usdc: 0E-48
+  [all] report.json assets unmarked rows cost_basis - totals.all.excluded_open_basis_usdc.unmarked.basis_usdc: 0E+0
+  [all] report.json assets unmarked rows cost_basis - lots[] basis_remaining_usdc of those assets: 0E+0
+  [all] report.json assets unmarked asset list == unmarked rows (0 = same set): 0E+0
+  [all] report.json assets low_confidence rows cost_basis - totals.all.excluded_open_basis_usdc.low_confidence.basis_usdc: 0E+0
+  [all] report.json assets low_confidence rows cost_basis - lots[] basis_remaining_usdc of those assets: 0E+0
+  [all] report.json assets low_confidence asset list == low_confidence rows (0 = same set): 0E+0
+  [excl_low] report.json assets counted rows cost_basis - totals.excl_low.open_basis_usdc: 0E-48
+  [excl_low] report.json assets unmarked rows cost_basis - totals.excl_low.excluded_open_basis_usdc.unmarked.basis_usdc: 0E+0
+  [excl_low] report.json assets unmarked rows cost_basis - lots[] basis_remaining_usdc of those assets: 0E+0
+  [excl_low] report.json assets unmarked asset list == unmarked rows (0 = same set): 0E+0
+  [excl_low] report.json assets low_confidence rows cost_basis - totals.excl_low.excluded_open_basis_usdc.low_confidence.basis_usdc: 0E-48
+  [excl_low] report.json assets low_confidence rows cost_basis - lots[] basis_remaining_usdc of those assets: 1E-48
+  [excl_low] report.json assets low_confidence asset list == low_confidence rows (0 = same set): 0E+0
+  [all] assets.csv counted rows cost_basis - totals.all.open_basis_usdc: 0E-48
+  [all] assets.csv unmarked rows cost_basis - totals.all.excluded_open_basis_usdc.unmarked.basis_usdc: 0E+0
+  [all] assets.csv unmarked rows cost_basis - lots[] basis_remaining_usdc of those assets: 0E+0
+  [all] assets.csv unmarked asset list == unmarked rows (0 = same set): 0E+0
+  [all] assets.csv low_confidence rows cost_basis - totals.all.excluded_open_basis_usdc.low_confidence.basis_usdc: 0E+0
+  [all] assets.csv low_confidence rows cost_basis - lots[] basis_remaining_usdc of those assets: 0E+0
+  [all] assets.csv low_confidence asset list == low_confidence rows (0 = same set): 0E+0
+  [excl_low] assets.csv counted rows cost_basis - totals.excl_low.open_basis_usdc: 0E-48
+  [excl_low] assets.csv unmarked rows cost_basis - totals.excl_low.excluded_open_basis_usdc.unmarked.basis_usdc: 0E+0
+  [excl_low] assets.csv unmarked rows cost_basis - lots[] basis_remaining_usdc of those assets: 0E+0
+  [excl_low] assets.csv unmarked asset list == unmarked rows (0 = same set): 0E+0
+  [excl_low] assets.csv low_confidence rows cost_basis - totals.excl_low.excluded_open_basis_usdc.low_confidence.basis_usdc: 0E-48
+  [excl_low] assets.csv low_confidence rows cost_basis - lots[] basis_remaining_usdc of those assets: 1E-48
+  [excl_low] assets.csv low_confidence asset list == low_confidence rows (0 = same set): 0E+0
+trade-price rows (rows.csv = lots + disposals): 203 = 42 lots + 161 disposals; distinct ledger entries 43
+NFT exclusions [all]: 88 NFT asset rows, status 'excluded: NFT (D3)' on 88, null cost_basis/market_value/unrealized on 88
+NFT exclusions [excl_low]: 88 NFT asset rows, status 'excluded: NFT (D3)' on 88, null cost_basis/market_value/unrealized on 88
+NFT line: 318 NFTs held have no market price at block 52911467 and are left out of unrealized PnL (not valued at 0 or at cost).
+excluded open basis [all] unmarked: basis_usdc 0, count 0, assets: none
+excluded open basis [all] low_confidence: basis_usdc 0, count 0, assets: none
+excluded open basis [excl_low] unmarked: basis_usdc 0, count 0, assets: none
+excluded open basis [excl_low] low_confidence: basis_usdc 12.33008484242933212435374013419869203467544524078, count 4, assets: 28 KEK, 39 FUD, 96 FOMO, 97 ALPHA
+  [excl_low] low_confidence asset 28 KEK: cost_basis 3.0138700870046547077517187186727679053277639344724, market_value None, unrealized None, mark_price None, mark_source p3_mark:dex_reserves_thin@52911467, status excluded: low_confidence (dex_reserves_thin)
+  [excl_low] low_confidence asset 39 FUD: cost_basis 3.0113475294767162378936134701255721717588104690035, market_value None, unrealized None, mark_price None, mark_source p3_mark:dex_reserves_thin@52911467, status excluded: low_confidence (dex_reserves_thin)
+  [excl_low] low_confidence asset 96 FOMO: cost_basis 3.0163368841572651605960029785442201393378799753723, market_value None, unrealized None, mark_price None, mark_source p3_mark:dex_reserves_thin@52911467, status excluded: low_confidence (dex_reserves_thin)
+  [excl_low] low_confidence asset 97 ALPHA: cost_basis 3.2885303417906960181124049668561318182509908619315, market_value None, unrealized None, mark_price None, mark_source p3_mark:dex_reserves_thin@52911467, status excluded: low_confidence (dex_reserves_thin)
+pending exits: 16 of 78 exits; lot_id cites a pending lot on 16
+seed_rank: verdict 'change, no ledger impact', exit code 0
+pnl_snapshot on the copy before report runs: 190|d6831484d717297034323e300833bc08
+pnl_snapshot on the copy after report runs:  190|d6831484d717297034323e300833bc08
+pnl_snapshot unchanged: True
+note: the snapshot values above are the scratch COPY's. p4_test step 6 rewrote the copy's pnl_snapshot (P4 writer; on the canonical copy 190|d6831484d717297034323e300833bc08 vs p41_base 190|0fef83522f21882414c2c7eadc88bc86). That copy snapshot (d6831484) is never checked against anything: the before/after comparison only shows that the --no-snapshot-upsert report runs did not change it.
+p5_0_check: P5.0 CHECKS PASS (64 OK, 0 FAIL)
+p5_1_check: P5.1 CHECKS FAIL: report.json report_md5 == EXP_REPORT_MD5 (both runs); assets.csv md5 == expected (both runs); report.md md5 == expected (both runs) (64 OK, 3 FAIL)
+== 4 cleanup
+kept cryptopnl_p4_5_1_rerun2 (KEEP_DST=1)
+P5.1 FAIL chain 8453: 1 failed check(s) (all steps ran; see above):
+  - p5_1_check

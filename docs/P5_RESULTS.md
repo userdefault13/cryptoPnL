@@ -197,3 +197,146 @@ upsert prediction using upsert_snapshot's own IS DISTINCT FROM predicate, evalua
    (lots_md5, policy, state, last_key) match. Ledger v2/v2_valued unchanged; pnl_snapshot still 190 rows `0fef8352…`.
 5. No snapshot upsert. `report --no-snapshot-upsert`: report_md5 `ea6ce938…` = EXP_REPORT_MD5, engine_state stored = replay =
    `a029e309…`, no warning. Read-only upsert prediction: inserted 0, updated 0, deleted 0. Scratch copy dropped by exact name.
+
+## Architect ruling on PR #13 at 2ada881 (2026-12-07)
+
+1. **pnl_snapshot keeps 0 in P5.1.** `snapshot_rows()` and the canonical pnl_snapshot rows are unchanged. In report.json (and assets.csv) the same
+   NFT asset rows carry null for cost_basis, market_value and unrealized with status `excluded: NFT (D3)`, and the unmarked fungible rows carry null
+   market_value and unrealized with status `unpriced: <p3_mark reason>`. So where report.json is null, pnl_snapshot is 0. A test checks that every
+   such asset is an excluded NFT (D3) or an unpriced asset, and nothing else. On the MBP dev copy (as_of 52112861, not canonical) the produced
+   snapshot rows are identical to origin/main's: per variant, 89 NFT rows (null vs 0 on all three fields) and 4 unmarked fungible rows (null vs 0 on
+   market_value and unrealized). The dev copy stores no pnl_snapshot rows, so the 190 stored canonical rows were not compared. **The switch of
+   pnl_snapshot to null comes later, as its own step.**
+2. **Pending exits stay as they are** (cost blank, `unpriced: pending lot`; realized `exit: no cost basis by rule`). Each pending exit's lot_id cites
+   its pending lot; tested. Dev copy: 26 of 26.
+3. **Unmarked fungibles** (status `unpriced: swap_scan_gap`): report.json and assets.csv carry null market_value and unrealized. cost_basis is the
+   remaining basis of the open resolved lots when they have a ledger basis, and null only when no open lot has a known basis. Pending lots stay
+   counted, not summed. Dev copy (not canonical), all 4 keep a basis:
+
+   | asset | symbol | cost_basis kept (USDC) | open resolved lots |
+   |---|---|---|---|
+   | 28 | KEK | 3.0108778640639814726688893774609350742603715046443 | 336 |
+   | 39 | FUD | 3.0094284724010427287823491545582070151928651607029 | 332 |
+   | 96 | FOMO | 3.012354027257942682753051565698224014168708714816 | 331 |
+   | 97 | ALPHA | 3.2844593743166047068805887120113235146571117078266 | 333, 334, 335 |
+
+   The totals (`open_basis_usdc`) still leave unmarked lots out, so the per-asset cost-basis sum check compares the counted rows with the totals and
+   compares the unmarked-fungible basis separately with the lots' remaining basis (lots[] now carries `basis_remaining_usdc`).
+
+## P5.1 canonical gate run (PR #13 at 8f4572a, omarchywin :5442, 2026-12-07 9:43 PM PT): FAILED at p5_1_check, no re-baseline
+
+abra unlock-status: `unlock: abra-agent holds the key`. Scratch copy `cryptopnl_p4_5_1_canon` of `cryptopnl_p41_base`; secrets via `scripts/with_ledger_pg.sh` (abra by name).
+Evidence: `docs/evidence/p5_1_*_8453.*` and `docs/evidence/p5_1_evidence_summary_8453.txt`.
+
+| item | canonical value |
+|---|---|
+| engine md5 | a029e30979832d6024ee06824f2af5b9 (stored = replay = P4 rebuild) |
+| ledger v2 / rows / v2_valued | eaead37d4a6b3e7e678f5b375cc8b6fd / 1647 / 9fb7f563a36e861f1246873abd5e4d7e |
+| P4 residual | 0 |
+| report_md5 | old EXP_REPORT_MD5 ea6ce938b256a4667b0a1ede46c77948; new 25b3bd2dc46ee4104d1cead39b65649f (run 1 = run 2) |
+| split residuals | counted vs open_basis 0E-48; unmarked vs unmarked_open_basis_usdc 0E+0; unmarked vs lots[] basis_remaining 0E+0 (both variants, json and csv) |
+| trade-price rows | 203 = 42 lots + 161 disposals (43 ledger entries); dev copy had 184 |
+| NFT exclusions | 88 NFT asset rows per variant, all null + `excluded: NFT (D3)` |
+| unmarked assets | unmarked_count 0, unmarked_open_basis_usdc 0 in both variants; dev copy had 4 |
+| pending exits | 16 of 78 exits, all citing a pending lot; dev copy had 26 |
+| seed_rank | `change, no ledger impact`, exit 0 |
+| pnl_snapshot p41_base | before 190 rows 0fef83522f21882414c2c7eadc88bc86, after the same |
+| p5_0_check | PASS (46 OK, 0 FAIL), split residuals included |
+
+**p5_1_check FAILED** (p5_1_test.sh exit 1):
+1. report_md5 25b3bd2d… != old EXP_REPORT_MD5 ea6ce938… (the expected re-baseline; **EXP_REPORT_MD5 is NOT updated**, pending the architect).
+2. assets.csv: 8 blank-rule violations. In [excl_low], assets 28 KEK, 39 FUD, 96 FOMO and 97 ALPHA have blank `excl_low_mark_price` and
+   `excl_low_mark_source` with no status. On canonical their p3_mark is LOW confidence (`dex_reserves_thin`): priced in [all], excluded from [excl_low].
+   Their excl_low cost_basis, market_value and unrealized are "0" with no status. On the MBP dev copy these four were `unpriced: swap_scan_gap`.
+   **Decision for the architect**: how a low-confidence mark excluded from [excl_low] should be shown (status wording, and whether the "0" values become null).
+
+## P5.1 architect ruling on PR #13 at 2cd2daf (2026-12-07): built on MBP scratch only
+
+1. **[excl_low] low-confidence rows.** A fungible row whose mark was dropped for low confidence (p3_mark priced, `confidence_label` low; [all] shows
+   the mark, [excl_low] does not) carries null `market_value`, `unrealized` and `mark_price`, status
+   `excluded: low_confidence (<source of the p3_mark row>)`; `mark_source` stays filled and cites the p3_mark row (`p3_mark:<source>@<as_of>`).
+   The variant's value status (`excl_low_value_status`) covers the blank `excl_low_mark_price` cell in the blank-rule check, and report.md shows the
+   status in the Mark, Market value and Unrealized cells. [all] is unchanged.
+2. **cost_basis** on those rows is the real ledger basis (remaining basis of the open resolved lots), as for unmarked fungibles.
+3. **excluded_open_basis_usdc** replaces `unmarked_open_basis_usdc` / `unmarked_count` / `unmarked_assets`:
+   `totals[v].excluded_open_basis_usdc = {"unmarked": {basis_usdc, count, assets[{asset_id, symbol}]}, "low_confidence": {...}}`.
+   One line per variant and reason in the md totals and in the assets.csv footer (fixed order unmarked, low_confidence). The split sum check in
+   p5_0_check and p5_1_check uses the same breakdown; counted rows leave out every excluded row.
+   Simulated on the committed canonical report.json (`docs/evidence/p5_1_report_8453.json`, re-rendered with the new code): [excl_low] unmarked 0,
+   low_confidence 4 (28 KEK, 39 FUD, 96 FOMO, 97 ALPHA); [all] 0 / 0; assets.csv blank-rule violations 0; split residuals within SUM_TOL.
+4. **p4_test** writes its outputs to `$P4_EVIDENCE_DIR` (a temp or scratch directory; unset = a fresh temp directory), never docs/evidence, and
+   refuses a P4_EVIDENCE_DIR under docs/evidence. p5_1_test.sh creates or reuses that directory, passes it on, and fails (recorded) if
+   `git status --porcelain docs/evidence` is not empty after p4_test. p5_0_test.sh reads the p4_test outputs from the same directory.
+   The scratch copy's pnl_snapshot after p4_test step 6 (on the canonical copy 190|d6831484d717297034323e300833bc08 vs p41_base
+   190|0fef83522f21882414c2c7eadc88bc86) is **never checked against anything**: the evidence summary's before/after comparison only shows that
+   the `--no-snapshot-upsert` report runs did not change the copy.
+5. **p5_1_test.sh** records failed checks and keeps going: p5_0_check, seed_rank and the evidence summary run even after an earlier failure; the
+   script exits 1 at the end if anything failed, listing the failures.
+6. EXP_REPORT_MD5 is unchanged; the new value comes from the canonical re-run.
+
+## P5.1 canonical re-run at 12745ac (omarchywin :5442, 2026-12-07 9:53 PM PT): FAILED, no re-baseline
+
+Step 0: `abra unlock-status` = `unlock: abra-agent holds the key` (unlocked). Scratch copy `cryptopnl_p4_5_1_rerun` of `cryptopnl_p41_base`, run via
+`scripts/with_ledger_pg.sh` (abra by name); p4_test outputs in `/tmp/p51_p4e.JblhfZ` (P4_EVIDENCE_DIR). p41_base was only read.
+
+| # | item | value |
+|---|---|---|
+| 1 | engine / ledger v2 / rows / v2_valued / P4 residual | a029e30979832d6024ee06824f2af5b9 (stored = replay = rebuild) / eaead37d4a6b3e7e678f5b375cc8b6fd / 1647 / 9fb7f563a36e861f1246873abd5e4d7e / 0 |
+| 2 | report_md5 | old EXP ea6ce938…; new f14fb636d260bc849959a28a99badda5, run 1 = run 2 (stable) |
+| 3 | split residuals by reason | all within SUM_TOL (largest 1E-48); [excl_low] unmarked 0, low_confidence 4; [all] 0 / 0 |
+| 4 | counts | trade-price rows 203 = 42 lots + 161 disposals (43 ledger entries); NFT exclusions 88 per variant; excl_low low_confidence 4: 28 KEK 3.013870…, 39 FUD 3.011348…, 96 FOMO 3.016337…, 97 ALPHA 3.288530… (sum 12.330085…), all null MV/unrealized/mark_price, status `excluded: low_confidence (dex_reserves_thin)`, mark_source `p3_mark:dex_reserves_thin@52911467`; pending exits 16 of 78 |
+| 5 | seed_rank | `change, no ledger impact`, exit 0 |
+| 6 | p41_base pnl_snapshot | before 190 rows 0fef83522f21882414c2c7eadc88bc86, after the same |
+| 7 | checks | p5_0_check FAIL: `per-asset sums == totals [excl_low]`, open_basis_usdc off by 12.330085… (the low_confidence basis). p5_1_check FAIL: report_md5 (expected), plus assets.csv 98d03c4b… vs expected 938e3201… and report.md 2cfec3c7… vs expected d6ee235b… (rows.csv unchanged 756796af…). Blank-rule violations 0. |
+
+Failures:
+1. **p5_0_check** `per-asset sums == totals [excl_low]`: that check still leaves out only rows whose status starts with `unpriced:` (unmarked),
+   not the new `excluded: low_confidence (…)` rows. The split residuals by reason pass. Code gap from the ruling at 2cd2daf, item 3.
+2. **Dirty docs/evidence check**: fired on ` M docs/evidence/p5_1_reqlog.txt`, which p5_1_test.sh itself writes (header line, DST name and time)
+   before it calls p4_test. p4_test wrote nothing into docs/evidence (its outputs are in P4_EVIDENCE_DIR; no p4_* evidence file changed).
+3. **assets.csv and report.md md5** changed with the new rendering (expected from the ruling, but not named as expected in the brief). rows.csv did not change.
+4. Continue-after-failure worked: after the dirty check, p4 rc and p5_1_check failures, steps 3b (p5_0_check, seed_rank) and 3c (evidence summary) ran,
+   and the script exited 1 at the end listing 3 failed checks.
+
+EXP_REPORT_MD5 is **not** updated (not everything else passed).
+
+## P5.1 canonical re-run at bcaebda (omarchywin :5442, 2026-12-07 9:56 PM PT): PASS apart from the three expected md5 mismatches
+
+Fixes since a41d6b1: p5_0_check per-asset sums now use counted rows only (excluded unmarked and low_confidence rows left out, via
+`report_csv_checks.per_asset_sum_diffs`); p5_1_test.sh's dirty-docs/evidence check compares a snapshot (git status + content md5s) taken just
+before p4_test with one after it.
+Step 0: `abra unlock-status` = `unlock: abra-agent holds the key` (unlocked). Scratch copy `cryptopnl_p4_5_1_rerun2` of `cryptopnl_p41_base`
+(read only), via `scripts/with_ledger_pg.sh`. Full log: `docs/evidence/p5_1_canon_rerun2_8453.log`.
+
+| # | item | value |
+|---|---|---|
+| 1 | engine / ledger v2 / rows / v2_valued / P4 residual | a029e30979832d6024ee06824f2af5b9 (stored = replay = rebuild) / eaead37d4a6b3e7e678f5b375cc8b6fd / 1647 / 9fb7f563a36e861f1246873abd5e4d7e / 0 |
+| 2 | report_md5 | old EXP ea6ce938…; new f14fb636d260bc849959a28a99badda5, run 1 = run 2 |
+| 3 | split residuals by reason | all within SUM_TOL (largest 1E-48); [excl_low] unmarked 0, low_confidence 4; [all] 0 / 0 |
+| 4 | counts | trade-price rows 203 = 42 lots + 161 disposals; NFT exclusions 88 per variant; excl_low low_confidence 4 (28 KEK, 39 FUD, 96 FOMO, 97 ALPHA; basis 12.330085…); pending exits 16 of 78 |
+| 5 | seed_rank | `change, no ledger impact`, exit 0 |
+| 6 | p41_base pnl_snapshot | before and after 190 rows 0fef83522f21882414c2c7eadc88bc86 |
+| 7 | checks | `p5_0_check: P5.0 CHECKS PASS (64 OK, 0 FAIL)`; p5_1_check FAIL only on the three expected md5s (64 OK, 3 FAIL) |
+| 8 | dirty docs/evidence check | `docs/evidence unchanged by p4_test (snapshot before == after)`; no p4_* evidence file changed |
+
+File md5s, stable over the 2 runs: assets.csv 98d03c4ba22637763cac22a009a50379, report.md 2cfec3c74d6479c0918f459ff51b5ab4,
+rows.csv 756796af6045723612e56c407298f898 (unchanged).
+
+### New P5.1 expected md5s (proposed baseline)
+
+| expected value | old | new |
+|---|---|---|
+| EXP_REPORT_MD5 | ea6ce938b256a4667b0a1ede46c77948 | f14fb636d260bc849959a28a99badda5 |
+| EXP_ASSETS_CSV_MD5 | 938e3201c4a146a08e7f557489d5619b | 98d03c4ba22637763cac22a009a50379 |
+| EXP_REPORT_MD_MD5 | d6ee235b431b19ea8d7813a992725124 | 2cfec3c74d6479c0918f459ff51b5ab4 |
+| EXP_ROWS_CSV_MD5 | 756796af6045723612e56c407298f898 | unchanged |
+
+Reason: the ruling on PR #13 at 2cd2daf changed the rendering. In [excl_low] the 4 low-confidence fungibles (28 KEK, 39 FUD, 96 FOMO, 97 ALPHA)
+now carry null market_value, unrealized and mark_price with status `excluded: low_confidence (dex_reserves_thin)` and a filled mark_source, and
+the totals carry the `excluded_open_basis_usdc` breakdown by reason (unmarked, low_confidence) with one line per reason in the md totals and the
+csv footer. rows.csv is not affected.
+
+**These values become the baseline only when user_default approves the merge of PR #13.**
+
+p5_1_check re-run on the same two runs with the new values: **P5.1 CHECKS PASS** (67 OK, exit 0),
+`docs/evidence/p5_1_checks_new_exp_8453.txt`.

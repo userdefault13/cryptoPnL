@@ -140,7 +140,14 @@ def build(chain, as_of, st, pol, rows, assets, rep, g, ident, chk, meta):
             std, con, tid, sym = assets.get(a, (None, None, None, None))
             row = {"asset_id": int(a), "symbol": sym, "standard": std, "contract": con, "token_id": None if tid is None else str(tid),
                    "group": asset_group(std), "qty_held": _s(held.get(a, Decimal(0))), **{k: x[k] for k in sorted(x)}}
-            if asset_group(std) == "nfts": row["category"] = nft_category(chain, con, std)
+            if asset_group(std) == "nfts":
+                # architect pre-review of PR #13 (2026-12-07): an NFT row carries null, not "0", for cost basis, market value and
+                # unrealized; status says why. report.json only: snapshot_rows() reads fifo.report's by_asset, not this list.
+                row["category"] = nft_category(chain, con, std)
+                for k in NFT_NULL_FIELDS: row[k] = None
+                row["status"] = ST_EXCLUDED_NFT
+            else:
+                row["status"] = None
             out.append(row)
         by_variant[v] = out
         checks[f"per_asset_sums_equal_totals_{v}"] = sum_check(r)
@@ -245,7 +252,8 @@ def snapshot_md5(conn, chain, as_of):
     n, m = conn.execute(SNAP_MD5, (as_of, chain)).fetchone(); conn.rollback(); return n, m
 
 def compute(conn, chain, as_of=None, overrides=()):
-    """All reads in one READ ONLY transaction (rolled back). -> (report dict, snapshot rows)."""
+    """All reads in one READ ONLY transaction (rolled back). -> (report dict, snapshot rows). The P5.1 citation data (ledger_entry ts /
+    price_id / price_flag, p3_mark at as_of) is read in the same transaction and stored in the report dict (lots, disposals, asset_marks)."""
     conn.rollback()
     conn.execute("SET TRANSACTION READ ONLY")
     try:
@@ -263,6 +271,17 @@ def compute(conn, chain, as_of=None, overrides=()):
         chk = reconcile.check(rep, g, L, p4.engine_qty(st))
         assets = {str(i): (std, con, tid, sym) for i, std, con, tid, sym in conn.execute(
             "SELECT id, standard, CASE WHEN contract IS NULL THEN NULL ELSE '0x'||encode(contract,'hex') END, token_id, symbol FROM asset WHERE chain_id=%s", (chain,))}
+        entry_citations = {}
+        for eid, ts, pid, flag, category, aid in conn.execute("""SELECT l.id, coalesce(l.ts, b.ts), l.price_id, l.price_flag, l.category, l.asset_id
+                FROM ledger_entry l LEFT JOIN block b ON b.chain_id=l.chain_id AND b.number=l.block_number
+                WHERE l.chain_id=%s ORDER BY l.id""", (chain,)):
+            entry_citations[eid] = {"ts": ts, "price_id": pid, "flag": flag, "category": category, "asset_id": aid}
+        mark_citations = {}
+        for aid, status, px, src, label, pid, reason in conn.execute("""SELECT asset_id, status, price_usdc, source,
+                confidence_label, price_id, reason FROM p3_mark WHERE chain_id=%s AND as_of_block=%s ORDER BY asset_id""", (chain, as_of)):
+            mark_citations[str(aid)] = {"status": status, "price": None if px is None else Decimal(px), "source": src,
+                                         "confidence_label": label, "price_id": pid, "reason": reason}
+        citation = {"entries": entry_citations, "marks": mark_citations, "block_time": None}
         bt = conn.execute("SELECT ts FROM block WHERE chain_id=%s AND number=%s", (chain, as_of)).fetchone() \
             or conn.execute("SELECT max(ts) FROM ledger_entry WHERE chain_id=%s AND block_number=%s", (chain, as_of)).fetchone()
         ro_end = conn.execute("SHOW transaction_read_only").fetchone()[0]
@@ -273,9 +292,13 @@ def compute(conn, chain, as_of=None, overrides=()):
     meta = {"wallet_group": grp, "as_of_set_by": set_by,
             "as_of_block_time_utc": bt[0].astimezone(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ") if bt and bt[0] else None,
             "ledger_rows": len(rows), "ledger_rows_at_or_before_as_of": len(upto), "rows_after_as_of": len(rows) - len(upto)}
+    citation["block_time"] = bt[0] if bt and bt[0] else None
     d = build(chain, as_of, st, pol, upto, assets, rep, g, ident, chk, meta)
     d["checks"]["read_only_transaction"] = {"transaction_read_only_at_start": ro, "transaction_read_only_at_end": ro_end}
     d["engine_state"] = engine_state(d["engine"]["engine_md5"], stored)
+    lots, disps, marks = citations(chain, as_of, st, upto, assets, citation)
+    d["lots"], d["disposals"], d["asset_marks"] = lots, disps, marks
+    unmarked_fungible_nulls(d, st)
     return d, snapshot_rows(grp, as_of, rep)
 
 def human_lines(d):
@@ -292,8 +315,15 @@ def human_lines(d):
     for k in sorted(set(bk) - {"Gas with no trade", "Spends"}): out.append(f"Other expense ({k}): {bk[k]} USDC")
     out.append(f"All expenses: {L['expenses_usdc']} USDC")
     for v in VARIANTS: out.append(f"[{v}] Net incl. income and expenses: {L['net_incl_income_and_expenses_usdc'][v]} USDC")
+    for v in VARIANTS:
+        t = d["totals"][v]
+        if "excluded_open_basis_usdc" not in t: continue   # a report dict built without citations (build() alone)
+        for reason in EXCL_REASONS:   # one line per reason, fixed order (ruling at 2cd2daf)
+            x = t["excluded_open_basis_usdc"][reason]
+            names = ", ".join(f"{y['symbol']} (asset {y['asset_id']})" for y in x["assets"]) or "none"
+            out.append(f"[{v}] Excluded open basis, {reason} (not in open basis): {x['basis_usdc']} USDC, {x['count']} assets: {names}")
     out.append(d["nfts"]["line"])
-    out.append("  " + ", ".join(f"{x['label']}: {x['held']}" for x in d["nfts"]["by_category"].values()))
+    out.append("  " + ", ".join(f"{x['label']}: {x['held']}" for k in NFT_CATEGORIES for x in [d["nfts"]["by_category"][k]]))   # fixed category order: report.json is stored with sorted keys (pure render)
     m = d["moved_out_not_sold"]
     out.append(f"{m['title']}: {m['count']} exits ({m['exits_pending']} pending), basis {m['exit_basis_usdc']} USDC, display value {m['exit_display_mv_usdc']} USDC. {m['note']}")
     out.append(d["disclaimer"])
@@ -305,14 +335,185 @@ def run(conn, chain, as_of, out_dir=None, write_snapshot=True, overrides=(), exp
     d["generated_at"] = datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
     err = engine_gate_error(chain, d["as_of_block"], d["engine"]["engine_md5"], expected_engine_md5)
     if err: raise EngineMismatch(err)   # before the first write: no report.json, no pnl_snapshot
+    files = None
     if out_dir:
         os.makedirs(out_dir, exist_ok=True)
         with open(os.path.join(out_dir, "report.json"), "w") as f: f.write(json.dumps(d, indent=1, sort_keys=True) + "\n")
+        from .report_files import write_files
+        files = write_files(out_dir, d)   # pure render from the report dict (= report.json)
     up = upsert_snapshot(conn, chain, d["as_of_block"], rows) if write_snapshot else None
     n, sm = snapshot_md5(conn, chain, d["as_of_block"])
     c = d["checks"]
     summary = {"report_md5": d["report_md5"], "as_of_block": d["as_of_block"], "engine_md5": d["engine"]["engine_md5"],
                "total_residual": d["reconciliation"]["total_residual"], "expenses_by_kind": c["expenses_by_kind"], "pnl_snapshot_rows_produced": len(rows), "pnl_snapshot_rows": n,
                "pnl_snapshot_md5": sm, "upsert": up, "read_only": c["read_only_transaction"], "zero_price_fields": len(c["zero_price_fields"]),
-               "per_asset_sums_ok": {v: c[f"per_asset_sums_equal_totals_{v}"]["ok"] for v in VARIANTS}}
+               "per_asset_sums_ok": {v: c[f"per_asset_sums_equal_totals_{v}"]["ok"] for v in VARIANTS},
+               "engine_lots": d["engine"]["lots"], "engine_disposals": d["engine"]["disposals"]}
+    if files:
+        summary.update({"assets_csv_md5": files["assets.csv"], "rows_csv_md5": files["rows.csv"], "report_md_md5": files["report.md"]})
     return d, summary
+
+
+# ---------- P5.1 citations (architect pre-review of PR #13, 2026-12-07): lots[] and disposals[] inside report.json ----------
+NFT_NULL_FIELDS = ("cost_basis", "market_value", "unrealized")
+ST_EXCLUDED_NFT = "excluded: NFT (D3)"
+ST_EXIT = "exit: no cost basis by rule"
+NA_TRADE = "n/a: trade price, see ledger_entry_id {n}"
+NA_MARK = "n/a: mark at as_of block"
+GROUP_LABELS = {"tokens": "Tokens", "nfts": "NFTs", "other": "Other (ETH for gas)"}
+
+def _utc_iso(ts):
+    if ts is None: return None
+    if ts.tzinfo is None: ts = ts.replace(datetime.timezone.utc)
+    return ts.astimezone(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+
+def asset_symbol(chain, sym, std, contract, token_id, aid):
+    """Display symbol: asset.symbol, else config.TOKENS by contract, else ETH (native); NFT token ids appended; fallback 'asset <id>'."""
+    from .config import TOKENS
+    if not sym and std == "erc20": sym = TOKENS.get(chain, {}).get((contract or "").lower(), (None,))[0]
+    if not sym and std == "native": sym = "ETH"
+    sym = sym or f"asset {aid}"
+    if std in ("erc721", "erc1155") and token_id is not None: sym = f"{sym} #{token_id}"
+    return sym
+
+def _price_citation(chain, e, meta, pending_reason, basis_source):
+    """The price recorded on the row's own ledger entry. price_usdc is numeric (string) or null; when null, price_status says why."""
+    eid = e.id if e is not None else None
+    price = e.price if e is not None else None
+    source = e.price_source if e is not None else None
+    label = e.label if e is not None else None
+    flag = meta.get("flag") or (e.flag if e is not None else None)
+    pid = meta.get("price_id")
+    if price is None:
+        reason = flag or pending_reason or meta.get("category") or (e.category if e is not None else None) or "no price recorded"
+        return {"price_usdc": None, "price_status": f"unpriced: {reason}", "price_source": basis_source or None, "price_id": None,
+                "confidence_label": label, "flag": flag}
+    if pid is None and source == "trade": pid = NA_TRADE.format(n=eid)
+    return {"price_usdc": _s(price), "price_status": None, "price_source": source, "price_id": pid, "confidence_label": label, "flag": flag}
+
+def _cite(chain, e, meta):
+    tx = e.tx if e is not None else None
+    return {"chain_id": chain, "tx_hash": tx, "log_index": e.log_index if e is not None else None, "block": e.block if e is not None else None,
+            "block_time_utc": _utc_iso(meta.get("ts")), "ledger_entry_id": e.id if e is not None else None,
+            "basescan": basescan_tx(tx) if tx else None}
+
+def _asset_desc(chain, assets, aid):
+    std, con, tid, sym = assets.get(str(aid), (None, None, None, None))
+    g = asset_group(std)
+    return {"asset_id": int(aid), "symbol": asset_symbol(chain, sym, std, con, tid, aid), "standard": std, "contract": con,
+            "token_id": None if tid is None else str(tid), "group": g, "group_label": GROUP_LABELS[g]}
+
+def citations(chain, as_of, st, rows, assets, cit):
+    """Pure: -> (lots[], disposals[], asset_marks{}). cit = {"entries": {id: {ts, price_id, flag, category}}, "marks": {asset: p3_mark row}}."""
+    ent = {e.id: e for e in rows}
+    lots = []
+    for l in sorted(st.lots, key=lambda l: l.id):
+        e = ent.get(l.open_entry); meta = cit["entries"].get(l.open_entry, {})
+        basis_status = None
+        if l.basis is None:
+            basis_status = f"unpriced: {l.pending_reason or meta.get('flag') or 'no basis recorded'}"
+        lots.append({"lot_id": l.id, **_asset_desc(chain, assets, l.asset), **_cite(chain, e, meta),
+                     "kind": l.kind, "status": l.status, "qty_opened": _s(l.qty_open), "qty_remaining": _s(l.qty),
+                     "basis_usdc": _s(l.basis) if l.basis is not None else None, "basis_status": basis_status,
+                     "basis_remaining_usdc": _s(l.remaining_basis()) if l.basis is not None else None,
+                     **_price_citation(chain, e, meta, l.pending_reason, l.source)})
+    disps = []
+    for x in sorted(st.disposals, key=lambda x: x.id):
+        lot = st.lot(x.lot); e = ent.get(x.entry); meta = cit["entries"].get(x.entry, {})
+        exit_ = x.kind == "exit"
+        proceeds_status = None
+        if x.proceeds is None:
+            proceeds_status = ST_EXIT if exit_ else "unpriced: " + (meta.get("flag") or ("pending lot" if x.lot_status == "pending" else "no proceeds recorded"))
+        cost_status = None
+        if x.cost is None:
+            cost_status = "unpriced: pending lot" if x.lot_status == "pending" else "unpriced: no basis recorded"
+        realized = x.realized
+        realized_status = None
+        if realized is None:
+            realized_status = ST_EXIT if exit_ else ("unpriced: pending lot" if x.lot_status == "pending" else "unpriced: proceeds or cost missing")
+        dmv_status = None
+        if not exit_: dmv_status = "n/a: not an exit"
+        elif x.display_mv is None: dmv_status = "unpriced: no display value"
+        disps.append({"disposal_id": x.id, "lot_id": x.lot, **_asset_desc(chain, assets, lot.asset), **_cite(chain, e, meta),
+                      "kind": x.kind, "lot_status": x.lot_status, "qty": _s(x.qty),
+                      "proceeds_usdc": _s(x.proceeds) if x.proceeds is not None else None, "proceeds_status": proceeds_status,
+                      "cost_usdc": _s(x.cost) if x.cost is not None else None, "cost_status": cost_status,
+                      "realized_usdc": _s(realized) if realized is not None else None, "realized_status": realized_status,
+                      "display_mv_usdc": _s(x.display_mv) if (exit_ and x.display_mv is not None) else None, "display_mv_status": dmv_status,
+                      **_price_citation(chain, e, meta, None, None)})
+    marks = {}
+    for aid, m in cit["marks"].items():
+        marks[str(aid)] = {"status": m["status"], "price_usdc": _s(m["price"]) if m["price"] is not None else None, "source": m["source"],
+                           "confidence_label": m["confidence_label"], "price_id": m["price_id"], "reason": m["reason"]}
+    return lots, disps, marks
+
+
+EXCL_REASONS = ("unmarked", "low_confidence")   # reasons of excluded_open_basis_usdc (ruling on PR #13 at 2cd2daf)
+
+def p3_mark_citation(d, aid):
+    """The citation string of the p3_mark row at as_of, as fifo writes it in mark_source: 'p3_mark:<source>@<as_of>'."""
+    m = d["asset_marks"].get(str(aid))
+    return f"p3_mark:{m['source']}@{d['as_of_block']}" if m and m.get("source") else None
+
+def unmarked_fungible_nulls(d, st):
+    """Architect ruling on PR #13 at 2ada881 (2026-12-07), item 3: a fungible asset with no valid p3_mark at as_of (e.g.
+    'unpriced: swap_scan_gap') carries null market_value and null unrealized in report.json (and so in assets.csv), not "0".
+    cost_basis is null only when no open lot has a known basis; when open resolved lots have a ledger basis, cost_basis is their
+    remaining basis (pending lots are counted, never summed, as in fifo.report). report.json only: snapshot_rows() reads
+    fifo.report's by_asset, so pnl_snapshot keeps 0.
+    Architect ruling on PR #13 at 2cd2daf (2026-12-07), items 1-2: in [excl_low], a fungible row whose mark was dropped for low
+    confidence (the p3_mark row is priced with confidence_label 'low'; [all] shows the mark, [excl_low] does not) carries null
+    market_value, unrealized and mark_price, status 'excluded: low_confidence (<source of the p3_mark row>)', and mark_source
+    citing the p3_mark row. cost_basis keeps the real ledger value. [all] is unchanged."""
+    known = {}
+    for l in st.lots:
+        if l.qty <= 0 or l.status == "pending" or l.nft or l.basis is None: continue
+        known[str(l.asset)] = known.get(str(l.asset), Decimal(0)) + l.remaining_basis()
+    all_rows = {str(r["asset_id"]): r for r in d["assets"]["all"]}
+    for v in VARIANTS:
+        for row in d["assets"][v]:
+            aid = str(row["asset_id"])
+            if row["group"] == "nfts": continue
+            m = d["asset_marks"].get(aid)
+            unmarked = int(row.get("unmarked_lots") or 0) > 0 and (m is None or m["status"] != "priced")
+            if unmarked:
+                row["market_value"] = None
+                row["unrealized"] = None
+                row["cost_basis"] = _s(known[aid]) if aid in known else None
+                row["status"] = "unpriced: " + ((m or {}).get("reason") or "no valid mark")
+                continue
+            a = all_rows.get(aid)
+            low = (v == "excl_low" and m is not None and m["status"] == "priced" and m.get("confidence_label") == fifo.LOW
+                   and row.get("mark_price") is None and a is not None and a.get("mark_price") is not None)
+            if low:
+                row["market_value"] = None
+                row["unrealized"] = None
+                row["mark_price"] = None
+                row["mark_source"] = p3_mark_citation(d, aid) or a.get("mark_source")
+                row["cost_basis"] = _s(known[aid]) if aid in known else None
+                row["status"] = f"excluded: low_confidence ({m.get('source') or m.get('reason') or 'no source recorded'})"
+    excluded_totals(d)
+
+def excluded_reason(status):
+    """'unmarked' | 'low_confidence' | None for an asset-row status."""
+    s = status or ""
+    if s.startswith("unpriced:"): return "unmarked"
+    if s.startswith("excluded: low_confidence ("): return "low_confidence"
+    return None
+
+def excluded_totals(d):
+    """Architect ruling on PR #13 at 2cd2daf (2026-12-07), item 3 (replaces unmarked_open_basis_usdc / unmarked_count /
+    unmarked_assets of the ruling at fb92412): totals[v].excluded_open_basis_usdc = {"unmarked": {...}, "low_confidence": {...}},
+    each with basis_usdc (the known ledger basis shown on those asset rows, which open_basis_usdc leaves out), count and assets
+    [{asset_id, symbol}] sorted by asset id. report.json only; pnl_snapshot is not touched."""
+    for v in VARIANTS:
+        out = {}
+        for reason in EXCL_REASONS:
+            rows = sorted((r for r in d["assets"][v] if r["group"] != "nfts" and excluded_reason(r.get("status")) == reason),
+                          key=lambda r: int(r["asset_id"]))
+            out[reason] = {"basis_usdc": _s(sum((Decimal(r["cost_basis"]) for r in rows if r["cost_basis"] is not None), Decimal(0))),
+                           "count": len(rows),
+                           "assets": [{"asset_id": r["asset_id"], "symbol": asset_symbol(d["chain_id"], r.get("symbol"), r.get("standard"),
+                                                                                        r.get("contract"), r.get("token_id"), r["asset_id"])}
+                                      for r in rows]}
+        d["totals"][v]["excluded_open_basis_usdc"] = out

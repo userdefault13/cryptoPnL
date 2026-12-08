@@ -8,7 +8,7 @@
 # 5 reconciliation against an INDEPENDENT ledger side (ledger rows only, its own FIFO and running balance) per asset and in total
 # (tol 0.01 USDC) at as_of_block = the last ledger block unless --as-of (P4 rulings 4; marks at as_of); 6 snapshot twice -> byte-identical;
 # 7 unit suites. Outcome: exit 0 'P4 PASS'; exit 3 'P4 FLAGGED' = identity and md5s hold but the ledger has an UNEXPLAINED GAP
-# (balance with no recorded inflow; real-ledger acceptance deferred to P4.1); exit 1 'P4 FAIL'. Evidence: docs/evidence/p4_*_<chain>.*
+# (balance with no recorded inflow; real-ledger acceptance deferred to P4.1); exit 1 'P4 FAIL'. Evidence: $P4_EVIDENCE_DIR/p4_*_<chain>.* (never docs/evidence)
 set -euo pipefail
 C=$1; SRC=$2; DST=$3; PY=${PY:-.venv/bin/python}; cd "$(dirname "$0")/.."
 # v2 baseline: the canonical value is recorded in docs/P4_RESULTS.md §12 after the canonical P4.1 run (no default until then).
@@ -19,7 +19,11 @@ EXP_ROWS=${EXP_LEDGER_ROWS:?set EXP_LEDGER_ROWS (canonical ledger row count, doc
 PRE_V1=210a71d811fd872a970b1d11770ced05   # canonical pre-P4.1 v1 (1321 rows): informational only
 case "$DST" in cryptopnl_p4_*) ;; *) echo "FAIL: target DB must be named cryptopnl_p4_* (a copy), got $DST"; exit 2;; esac
 [ "$SRC" != "$DST" ] || { echo "FAIL: source == target"; exit 2; }
-E=docs/evidence; mkdir -p "$E" logs; T0=$(date +%s); fail() { echo "P4 FAIL: $*"; exit 1; }
+# Architect ruling on PR #13 at 2cd2daf, item 4: p4_test never writes into docs/evidence. Its outputs go to P4_EVIDENCE_DIR (a temp or
+# scratch directory; the caller, e.g. p5_1_test.sh, passes the same path). Unset: a fresh temp directory, printed below.
+E=${P4_EVIDENCE_DIR:-$(mktemp -d "${TMPDIR:-/tmp}/p4_evidence.XXXXXX")}; case "$E" in docs/evidence|docs/evidence/*|*/docs/evidence|*/docs/evidence/*) echo "FAIL: p4_test must not write into docs/evidence (P4_EVIDENCE_DIR=$E)"; exit 2;; esac
+mkdir -p "$E" logs; echo "p4_test outputs: $E"
+T0=$(date +%s); fail() { echo "P4 FAIL: $*"; exit 1; }
 j() { $PY -c "import json,sys; d=json.load(open(sys.argv[1])); print(eval(sys.argv[2], {'d': d}))" "$@"; }
 echo "== 1 source ledger md5 ($SRC)"
 CRYPTOPNL_DSN="dbname=$SRC" $PY -m cryptopnl ledger-md5 --chain "$C" --out "$E/p4_ledger_md5_$C.txt" 2>/dev/null | tail -1

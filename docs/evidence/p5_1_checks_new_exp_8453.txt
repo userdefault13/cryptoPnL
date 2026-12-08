@@ -1,0 +1,68 @@
+OK   report.json report_md5 == EXP_REPORT_MD5 (both runs): f14fb636d260bc849959a28a99badda5 / f14fb636d260bc849959a28a99badda5
+OK   report.json content stable except generated_at
+OK   report engine md5 / lots / disposals stable: a029e30979832d6024ee06824f2af5b9
+OK   per-asset sums equal totals [all]
+OK   per-asset sums equal totals [excl_low]
+OK   report residual within SUM_TOL: 0
+OK   no 0 price in report.json
+OK   assets.csv md5 == expected (both runs): 98d03c4ba22637763cac22a009a50379 / 98d03c4ba22637763cac22a009a50379 expected 98d03c4ba22637763cac22a009a50379
+OK   rows.csv md5 == expected (both runs): 756796af6045723612e56c407298f898 / 756796af6045723612e56c407298f898 expected 756796af6045723612e56c407298f898
+OK   report.md md5 == expected (both runs): 2cfec3c74d6479c0918f459ff51b5ab4 / 2cfec3c74d6479c0918f459ff51b5ab4 expected 2cfec3c74d6479c0918f459ff51b5ab4
+OK   run 1 assets.csv has no personal name
+OK   run 1 rows.csv has no personal name
+OK   run 1 report.md has no personal name
+OK   run 1 report.json has no personal name
+OK   run 1 md footer is the last line
+OK   run 1 md has the unpriced-NFT line: 318 NFTs held have no market price at block 52911467 and are left out of unrealized PnL (not valued at 0 or at cost).
+OK   run 1 md copy: Gas with no trade / Spends / Gotchis and portals / user_default
+OK   run 1 assets.csv footer is the last comment line
+OK   run 1 rows.csv footer is the last comment line
+OK   run 1 rows.csv count == engine lots + disposals: 356 lots + 770 disposals = 1126
+OK   run 1 rows.csv: blank only with status, unpriced has a reason, no 0 price, priced rows cited: blank-rule violations 0, unpriced w/o reason 0, zero price 0, priced w/o citation 0, unpriced w/o status 0
+OK   run 1 rows.csv status wording is one of the allowed forms: []
+OK   run 1 assets.csv: one row per report asset, blank only with status, NFT rows null + 'excluded: NFT (D3)', no 0 mark, priced marks cite p3_mark source@block: 95 asset rows (report 95), blank-rule violations 0, zero mark 0, priced w/o source 0, NFT rows not null 0
+OK   run 1 CSV column sums == report.json totals (tol 1E-30): 15 sums, max diff 3E-47
+OK   run 1 split residual [all] assets.csv counted rows cost_basis - totals.all.open_basis_usdc (tol 1E-30): 0E-48
+OK   run 1 split residual [all] assets.csv unmarked rows cost_basis - totals.all.excluded_open_basis_usdc.unmarked.basis_usdc (tol 1E-30): 0E+0
+OK   run 1 split residual [all] assets.csv unmarked rows cost_basis - lots[] basis_remaining_usdc of those assets (tol 1E-30): 0E+0
+OK   run 1 split residual [all] assets.csv unmarked asset list == unmarked rows (0 = same set) (tol 1E-30): 0E+0
+OK   run 1 split residual [all] assets.csv low_confidence rows cost_basis - totals.all.excluded_open_basis_usdc.low_confidence.basis_usdc (tol 1E-30): 0E+0
+OK   run 1 split residual [all] assets.csv low_confidence rows cost_basis - lots[] basis_remaining_usdc of those assets (tol 1E-30): 0E+0
+OK   run 1 split residual [all] assets.csv low_confidence asset list == low_confidence rows (0 = same set) (tol 1E-30): 0E+0
+OK   run 1 split residual [excl_low] assets.csv counted rows cost_basis - totals.excl_low.open_basis_usdc (tol 1E-30): 0E-48
+OK   run 1 split residual [excl_low] assets.csv unmarked rows cost_basis - totals.excl_low.excluded_open_basis_usdc.unmarked.basis_usdc (tol 1E-30): 0E+0
+OK   run 1 split residual [excl_low] assets.csv unmarked rows cost_basis - lots[] basis_remaining_usdc of those assets (tol 1E-30): 0E+0
+OK   run 1 split residual [excl_low] assets.csv unmarked asset list == unmarked rows (0 = same set) (tol 1E-30): 0E+0
+OK   run 1 split residual [excl_low] assets.csv low_confidence rows cost_basis - totals.excl_low.excluded_open_basis_usdc.low_confidence.basis_usdc (tol 1E-30): 0E-48
+OK   run 1 split residual [excl_low] assets.csv low_confidence rows cost_basis - lots[] basis_remaining_usdc of those assets (tol 1E-30): 1E-48
+OK   run 1 split residual [excl_low] assets.csv low_confidence asset list == low_confidence rows (0 = same set) (tol 1E-30): 0E+0
+OK   run 2 assets.csv has no personal name
+OK   run 2 rows.csv has no personal name
+OK   run 2 report.md has no personal name
+OK   run 2 report.json has no personal name
+OK   run 2 md footer is the last line
+OK   run 2 md has the unpriced-NFT line: 318 NFTs held have no market price at block 52911467 and are left out of unrealized PnL (not valued at 0 or at cost).
+OK   run 2 md copy: Gas with no trade / Spends / Gotchis and portals / user_default
+OK   run 2 assets.csv footer is the last comment line
+OK   run 2 rows.csv footer is the last comment line
+OK   run 2 rows.csv count == engine lots + disposals: 356 lots + 770 disposals = 1126
+OK   run 2 rows.csv: blank only with status, unpriced has a reason, no 0 price, priced rows cited: blank-rule violations 0, unpriced w/o reason 0, zero price 0, priced w/o citation 0, unpriced w/o status 0
+OK   run 2 rows.csv status wording is one of the allowed forms: []
+OK   run 2 assets.csv: one row per report asset, blank only with status, NFT rows null + 'excluded: NFT (D3)', no 0 mark, priced marks cite p3_mark source@block: 95 asset rows (report 95), blank-rule violations 0, zero mark 0, priced w/o source 0, NFT rows not null 0
+OK   run 2 CSV column sums == report.json totals (tol 1E-30): 15 sums, max diff 3E-47
+OK   run 2 split residual [all] assets.csv counted rows cost_basis - totals.all.open_basis_usdc (tol 1E-30): 0E-48
+OK   run 2 split residual [all] assets.csv unmarked rows cost_basis - totals.all.excluded_open_basis_usdc.unmarked.basis_usdc (tol 1E-30): 0E+0
+OK   run 2 split residual [all] assets.csv unmarked rows cost_basis - lots[] basis_remaining_usdc of those assets (tol 1E-30): 0E+0
+OK   run 2 split residual [all] assets.csv unmarked asset list == unmarked rows (0 = same set) (tol 1E-30): 0E+0
+OK   run 2 split residual [all] assets.csv low_confidence rows cost_basis - totals.all.excluded_open_basis_usdc.low_confidence.basis_usdc (tol 1E-30): 0E+0
+OK   run 2 split residual [all] assets.csv low_confidence rows cost_basis - lots[] basis_remaining_usdc of those assets (tol 1E-30): 0E+0
+OK   run 2 split residual [all] assets.csv low_confidence asset list == low_confidence rows (0 = same set) (tol 1E-30): 0E+0
+OK   run 2 split residual [excl_low] assets.csv counted rows cost_basis - totals.excl_low.open_basis_usdc (tol 1E-30): 0E-48
+OK   run 2 split residual [excl_low] assets.csv unmarked rows cost_basis - totals.excl_low.excluded_open_basis_usdc.unmarked.basis_usdc (tol 1E-30): 0E+0
+OK   run 2 split residual [excl_low] assets.csv unmarked rows cost_basis - lots[] basis_remaining_usdc of those assets (tol 1E-30): 0E+0
+OK   run 2 split residual [excl_low] assets.csv unmarked asset list == unmarked rows (0 = same set) (tol 1E-30): 0E+0
+OK   run 2 split residual [excl_low] assets.csv low_confidence rows cost_basis - totals.excl_low.excluded_open_basis_usdc.low_confidence.basis_usdc (tol 1E-30): 0E-48
+OK   run 2 split residual [excl_low] assets.csv low_confidence rows cost_basis - lots[] basis_remaining_usdc of those assets (tol 1E-30): 1E-48
+OK   run 2 split residual [excl_low] assets.csv low_confidence asset list == low_confidence rows (0 = same set) (tol 1E-30): 0E+0
+OK   header-only reqlog (0 RPC, 0 HyperSync): 1 line(s)
+P5.1 CHECKS PASS
